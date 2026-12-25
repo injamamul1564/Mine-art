@@ -31,21 +31,19 @@ export const BRUSH_CATEGORIES: BrushCategory[] = [
   { id: 'airbrush', name: 'Airbrush', zhName: '喷枪' },
   { id: 'material-elements', name: 'Material Elements', zhName: '材质元素' },
   { id: 'light-effects', name: 'Light Effects', zhName: '光效' },
-  { id: 'watercolor-1', name: 'Watercolor I', zhName: '水彩', setLabel: 'Set 1' },
+  { id: 'watercolor-1', name: 'Watercolor', zhName: '水彩' },
   { id: 'ink-wash-1', name: 'Ink Wash I', zhName: '水墨', setLabel: 'Set 1' },
-  { id: 'oil-painting-1', name: 'Oil Painting I', zhName: '油画', setLabel: 'Set 1' },
+  { id: 'oil-painting-1', name: 'Oil Painting', zhName: '油画' },
   { id: 'line-work', name: 'Line Work', zhName: '勾线' },
   { id: 'pencil', name: 'Pencil', zhName: '铅笔' },
   { id: 'manga', name: 'Manga', zhName: '漫画' },
   { id: 'particles', name: 'Particles', zhName: '颗粒' },
-  { id: 'watercolor-2', name: 'Watercolor II', zhName: '水彩', setLabel: 'Set 2' },
   { id: 'ink-wash-2', name: 'Ink Wash II', zhName: '水墨', setLabel: 'Set 2' },
   { id: 'impasto', name: 'Impasto', zhName: '厚涂' },
   { id: 'impression', name: 'Impression', zhName: '印象' },
   { id: 'charcoal', name: 'Charcoal', zhName: '炭笔' },
   { id: 'marker', name: 'Marker', zhName: '马克' },
   { id: 'chalk', name: 'Chalk', zhName: '粉笔' },
-  { id: 'oil-painting-2', name: 'Oil Painting II', zhName: '油画', setLabel: 'Set 2' },
   { id: 'outline', name: 'Outline', zhName: '描边' },
 ];
 
@@ -605,44 +603,69 @@ function buildCategoryDefault(categoryId: string, name: string): DeepPartial<Bru
     }
 
     case 'art': {
+      const artPatterns: BrushSettings['texture']['pattern'][] = [
+        'charcoal-grain', 'canvas', 'stone', 'burlap', 'linen', 'wood-grain', 'paper-fine', 'cracks', 'sponge', 'noise',
+      ];
       const isSoft = lower.includes('silk') || lower.includes('soft') || lower.includes('render');
       const isStone = lower.includes('stone') || lower.includes('lime') || lower.includes('gravel') || lower.includes('wasteland');
       const isChar = lower.includes('charcoal') || lower.includes('carbon') || lower.includes('plaster');
+      const isRoller = lower.includes('roller');
+      const isScatter = lower.includes('scatter') || lower.includes('gravel') || lower.includes('shavings');
       return {
         nib: {
-          nibType: lower.includes('scatter') || lower.includes('shavings')
+          nibType: isScatter
             ? 'splatter'
-            : lower.includes('roller')
-              ? 'chisel'
+            : isRoller
+              ? 'square'
               : isChar || isStone
                 ? 'charcoal'
                 : isSoft
                   ? 'watercolor'
-                  : 'bristle',
-          hardness: isSoft ? 42 : 76 + jitter,
-          roundness: lower.includes('roller') ? 35 : 70 + (h % 25),
-          angleRotationRandom: isStone || lower.includes('shavings') ? 120 : 18,
-          rotationMode: isStone ? 'random' : 'stroke-direction',
+                  : lower.includes('gel')
+                    ? 'round'
+                    : 'bristle',
+          hardness: isSoft ? 36 : lower.includes('gel') ? 98 : 74 + (h % 24),
+          roundness: isRoller ? 32 : lower.includes('plaster') ? 52 : 68 + (h % 28),
+          angleRotation: isRoller ? 90 : (h % 6) * 25,
+          angleRotationRandom: isStone || isScatter ? 160 : lower.includes('render') ? 35 : 18,
+          rotationMode: isStone || isScatter ? 'random' : 'stroke-direction',
         },
         line: {
-          size: 26 + (h % 18),
-          flow: isSoft ? 42 : 78 + (h % 20),
-          spacing: lower.includes('scatter') ? 26 : 10 + (h % 8),
-          scatterEnabled: lower.includes('scatter') || lower.includes('gravel') || lower.includes('shavings'),
-          scatterAmount: lower.includes('scatter') ? 120 : 55,
+          size: lower.includes('gel') ? 8 : lower.includes('render') ? 38 : 24 + (h % 22),
+          opacity: isSoft ? 82 : 96,
+          flow: isSoft ? 38 : lower.includes('render') ? 68 : 76 + (h % 22),
+          spacing: isScatter ? 22 : isRoller ? 4 : 6 + (h % 7),
+          taperEnabled: isSoft || lower.includes('render'),
+          taperSizeStrength: 88,
+          taperOpacityStrength: 70,
+          scatterEnabled: isScatter,
+          scatterAmount: isScatter ? 115 : 40,
           scatterCount: lower.includes('gravel') ? 4 : 2,
           scatterTwoAxis: true,
         },
         texture: {
-          enabled: true,
-          pattern: isStone ? 'stone' : isChar ? 'charcoal-grain' : lower.includes('paper') ? 'paper-fine' : 'canvas',
-          depth: 65 + (h % 30),
-          scale: 95 + (h % 45),
-          contrast: 125 + (h % 40),
+          enabled: !lower.includes('gel'),
+          pattern: isStone ? 'stone' : isChar ? 'charcoal-grain' : lower.includes('paper') ? 'paper-fine' : artPatterns[h % artPatterns.length],
+          depth: 70 + (h % 28),
+          scale: 80 + (h % 70),
+          contrast: 135 + (h % 45),
+          texturePerNib: true,
+          randomOffset: true,
         },
         render: {
-          colorMixingEnabled: lower.includes('render'),
-          colorMixingMix: 45,
+          wetEdgeEnabled: lower.includes('silk') || lower.includes('plaster'),
+          wetEdgeStrength: 55,
+          colorMixingEnabled: lower.includes('render') || lower.includes('plaster') || isSoft,
+          colorMixingMix: lower.includes('render') ? 75 : 48,
+          colorMixingStretch: 62,
+          colorMixingWater: lower.includes('silk') ? 45 : 15,
+        },
+        pressure: {
+          sizePressure: true,
+          sizeMinDiameter: isRoller ? 65 : 18,
+          transfer: isSoft || lower.includes('render'),
+          transferMinOpacity: 20,
+          curve: SOFT_CURVE,
         },
       };
     }
@@ -654,8 +677,12 @@ function buildCategoryDefault(categoryId: string, name: string): DeepPartial<Bru
         canvas: 'canvas',
         fabric: 'linen',
         sponge: 'sponge',
-        graphite: 'paper-fine',
+        graphite: 'charcoal-grain',
         crayon: 'paper-fine',
+        gouache: 'canvas',
+        ink: 'xuan-paper',
+        soap: 'watercolor-paper',
+        bread: 'stone',
       };
       let pattern: BrushSettings['texture']['pattern'] = 'canvas';
       for (const key of Object.keys(patternMap)) {
@@ -664,67 +691,110 @@ function buildCategoryDefault(categoryId: string, name: string): DeepPartial<Bru
           break;
         }
       }
+      const isDry = lower.includes('dry');
+      const isSponge = lower.includes('sponge') || lower.includes('crumb');
       return {
         nib: {
           nibType: lower.includes('crayon')
             ? 'crayon'
-            : lower.includes('dry') || lower.includes('brush')
+            : isDry || lower.includes('gouache')
               ? 'bristle'
-              : lower.includes('sponge')
+              : isSponge
                 ? 'splatter'
-                : 'chalk',
-          hardness: lower.includes('ink') ? 90 : 72,
-          roundness: lower.includes('dry') ? 60 : 88,
+                : lower.includes('ink')
+                  ? 'square'
+                  : 'chalk',
+          hardness: lower.includes('ink') ? 94 : lower.includes('hard') ? 86 : 64 + (h % 24),
+          roundness: isDry ? 48 : lower.includes('gouache') ? 55 : 82,
+          angleRotationRandom: isSponge ? 180 : 28,
+          rotationMode: isSponge ? 'random' : 'stroke-direction',
         },
         line: {
-          size: 30 + (h % 16),
-          flow: lower.includes('dry') ? 68 : 82,
-          spacing: lower.includes('sponge') || lower.includes('crumb') ? 22 : 9,
-          scatterEnabled: lower.includes('crumb'),
-          scatterAmount: 85,
+          size: 28 + (h % 20),
+          flow: isDry ? 66 : lower.includes('gouache') ? 88 : 78,
+          spacing: isSponge ? 20 : isDry ? 7 : 6 + (h % 5),
+          taperEnabled: isDry || lower.includes('gouache'),
+          taperSizeStrength: 75,
+          scatterEnabled: lower.includes('crumb') || lower.includes('sponge'),
+          scatterAmount: 80,
           scatterCount: 3,
           scatterTwoAxis: true,
         },
         texture: {
           enabled: true,
           pattern,
-          depth: 78 + (h % 20),
-          scale: 100 + (h % 60),
-          contrast: 135,
+          depth: 82 + (h % 18),
+          scale: 90 + (h % 75),
+          contrast: 145 + (h % 35),
           texturePerNib: true,
+          randomOffset: true,
+        },
+        render: {
+          colorMixingEnabled: lower.includes('gouache') || lower.includes('soap'),
+          colorMixingMix: 55,
+          colorMixingStretch: 58,
+          wetEdgeEnabled: lower.includes('ink') || lower.includes('gouache'),
+          wetEdgeStrength: 42,
         },
       };
     }
 
     case 'airbrush': {
+      // Realistic multi-stop Gaussian soft airbrushes + fine mist & splatter nozzles
+      const isSoftSmooth = lower.includes('smooth') || lower.includes('trapezoid') || lower.includes('gradient') || lower.includes('soft');
       const isSnow = lower.includes('snow');
       const isSplatter = lower.includes('splatter');
       const isLarge = lower.includes('large');
       const isFine = lower.includes('fine');
+      if (isSoftSmooth) {
+        return {
+          nib: {
+            nibType: 'round',
+            hardness: lower.includes('trapezoid') ? 18 : 0,
+            roundness: 100,
+          },
+          line: {
+            size: lower.includes('gradient') ? 92 : 64,
+            opacity: 100,
+            flow: lower.includes('soft') ? 12 : 22,
+            spacing: 4,
+            stabilizer: 18,
+          },
+          pressure: {
+            sizePressure: true,
+            sizeMinDiameter: 55,
+            flowMin: 8,
+            transfer: true,
+            transferMinOpacity: 8,
+            curve: SOFT_CURVE,
+          },
+        };
+      }
       return {
         nib: {
           nibType: lower.includes('spray') || isFine || isSnow ? 'spray' : 'splatter',
-          hardness: isFine ? 18 : 65,
+          hardness: isFine ? 8 : 52,
           angleRotationRandom: 180,
           rotationMode: 'random',
         },
         line: {
-          size: isLarge ? 60 : isFine ? 34 : isSplatter ? 46 : 48 + (h % 14),
-          flow: lower.includes('graffiti') ? 55 : isSnow ? 78 : 42,
-          spacing: isSplatter ? 24 : isSnow ? 28 : 10,
+          size: isLarge ? 68 : isFine ? 32 : isSplatter ? 48 : 52 + (h % 14),
+          flow: lower.includes('graffiti') ? 38 : isSnow ? 74 : 26,
+          spacing: isSplatter ? 22 : isSnow ? 26 : 8,
           scatterEnabled: true,
-          scatterAmount: isLarge ? 140 : isSplatter ? 170 : isSnow ? 210 : 85,
+          scatterAmount: isLarge ? 135 : isSplatter ? 165 : isSnow ? 200 : 75,
           scatterTwoAxis: true,
           scatterCount: isFine ? 8 : isLarge ? 3 : 5,
-          scatterCountRandom: 40,
-          sizeRandom: isLarge ? 55 : isSnow ? 65 : 35,
+          scatterCountRandom: 45,
+          sizeRandom: isLarge ? 58 : isSnow ? 68 : 38,
         },
         pressure: {
           sizePressure: true,
           sizeMinDiameter: 45,
-          flowMin: 20,
+          flowMin: 12,
           transfer: true,
-          transferMinOpacity: 20,
+          transferMinOpacity: 15,
+          curve: SOFT_CURVE,
         },
       };
     }
@@ -732,30 +802,30 @@ function buildCategoryDefault(categoryId: string, name: string): DeepPartial<Bru
     case 'material-elements': {
       if (lower.includes('flower')) {
         return {
-          nib: { nibType: 'flower', hardness: 95, angleRotationRandom: 180, rotationMode: 'random' },
-          line: { size: 32, spacing: 68, scatterEnabled: true, scatterAmount: 75, scatterTwoAxis: true, sizeRandom: 40 },
-          color: { dynamicsEnabled: true, hueJitter: 14, saturationJitter: 18, brightnessJitter: 14, applyPerNib: true },
+          nib: { nibType: 'flower', hardness: 96, angleRotationRandom: 180, rotationMode: 'random' },
+          line: { size: 34, spacing: 62, scatterEnabled: true, scatterAmount: 78, scatterTwoAxis: true, sizeRandom: 42 },
+          color: { dynamicsEnabled: true, hueJitter: 16, saturationJitter: 20, brightnessJitter: 16, applyPerNib: true },
         };
       }
       if (lower.includes('leaf') || lower.includes('plum')) {
         return {
-          nib: { nibType: 'leaf', hardness: 90, angleRotationRandom: 180, rotationMode: 'random' },
-          line: { size: 30, spacing: 55, scatterEnabled: true, scatterAmount: 90, scatterTwoAxis: true, sizeRandom: 35 },
-          color: { dynamicsEnabled: true, hueJitter: 10, brightnessJitter: 18, applyPerNib: true },
+          nib: { nibType: 'leaf', hardness: 92, angleRotationRandom: 180, rotationMode: 'random' },
+          line: { size: 30, spacing: 50, scatterEnabled: true, scatterAmount: 90, scatterTwoAxis: true, sizeRandom: 38 },
+          color: { dynamicsEnabled: true, hueJitter: 12, saturationJitter: 14, brightnessJitter: 20, applyPerNib: true },
         };
       }
       if (lower.includes('cracks')) {
         return {
-          nib: { nibType: 'crack', hardness: 95, angleRotationRandom: 180, rotationMode: 'random' },
-          line: { size: 42, spacing: 45, flow: 80 },
-          texture: { enabled: true, pattern: 'cracks', depth: 85, scale: 120 },
+          nib: { nibType: 'crack', hardness: 96, angleRotationRandom: 180, rotationMode: 'random' },
+          line: { size: 46, spacing: 42, flow: 88 },
+          texture: { enabled: true, pattern: 'cracks', depth: 92, scale: 125, contrast: 155 },
         };
       }
       if (lower.includes('wire mesh')) {
         return {
           nib: { nibType: 'grid', hardness: 100 },
-          line: { size: 38, spacing: 18, flow: 82 },
-          texture: { enabled: true, pattern: 'wire-mesh', depth: 90, scale: 110 },
+          line: { size: 40, spacing: 16, flow: 86 },
+          texture: { enabled: true, pattern: 'wire-mesh', depth: 92, scale: 110, contrast: 160 },
         };
       }
       const tex: BrushSettings['texture']['pattern'] = lower.includes('wood')
@@ -766,18 +836,36 @@ function buildCategoryDefault(categoryId: string, name: string): DeepPartial<Bru
             ? 'stone'
             : lower.includes('tire')
               ? 'corrugated'
-              : 'paper-fine';
+              : lower.includes('bronze')
+                ? 'noise'
+                : 'paper-fine';
       return {
-        nib: { nibType: lower.includes('chips') ? 'splatter' : 'chisel', hardness: 82, roundness: lower.includes('wood plank') ? 40 : 82 },
+        nib: {
+          nibType: lower.includes('chips') ? 'splatter' : lower.includes('skin') ? 'round' : 'chisel',
+          hardness: lower.includes('skin') ? 16 : 86,
+          roundness: lower.includes('wood plank') ? 38 : lower.includes('tire') ? 50 : 84,
+        },
         line: {
-          size: 36 + (h % 14),
-          spacing: lower.includes('chips') ? 32 : 10,
-          flow: lower.includes('skin') ? 42 : 82,
+          size: lower.includes('skin') ? 44 : 36 + (h % 14),
+          spacing: lower.includes('chips') ? 30 : 8,
+          flow: lower.includes('skin') ? 26 : 84,
           scatterEnabled: lower.includes('chips'),
           scatterAmount: 85,
           scatterTwoAxis: true,
         },
-        texture: { enabled: true, pattern: tex, depth: lower.includes('skin') ? 40 : 85, scale: 115, contrast: 135 },
+        texture: {
+          enabled: true,
+          pattern: tex,
+          depth: lower.includes('skin') ? 28 : 90,
+          scale: lower.includes('bronze') ? 95 : 120,
+          contrast: 145,
+          texturePerNib: true,
+        },
+        render: {
+          colorMixingEnabled: lower.includes('skin') || lower.includes('bronze'),
+          colorMixingMix: lower.includes('skin') ? 42 : 28,
+          colorMixingWater: lower.includes('skin') ? 30 : 0,
+        },
       };
     }
 
@@ -859,51 +947,60 @@ function buildCategoryDefault(categoryId: string, name: string): DeepPartial<Bru
 
     case 'ink-wash-1':
     case 'ink-wash-2': {
+      const inkPatterns: BrushSettings['texture']['pattern'][] = [
+        'xuan-paper', 'watercolor-paper', 'charcoal-grain', 'paper-fine', 'stone', 'canvas', 'linen', 'wood-grain', 'chalk-dust', 'noise',
+      ];
+      const inkNibs: BrushSettings['nib']['nibType'][] = [
+        'ink', 'bristle', 'watercolor', 'charcoal', 'square', 'chisel',
+      ];
       const isDots = lower.includes('dots') || lower.includes('grain') || lower.includes('drop');
       const isDry = lower.includes('dry') || lower.includes('withered') || lower.includes('charred') || lower.includes('astringent');
       const isMist = lower.includes('mist') || lower.includes('cloud') || lower.includes('vast') || lower.includes('clear');
       return {
         nib: {
-          nibType: isDots ? 'splatter' : isDry ? 'bristle' : 'ink',
-          hardness: isMist ? 16 : isDry ? 80 : 48 + (h % 32),
-          roundness: isDry ? 62 : 85,
-          angleRotationRandom: isDots ? 180 : 18,
+          nibType: isDots ? 'splatter' : isDry ? 'bristle' : inkNibs[h % inkNibs.length],
+          hardness: isMist ? 12 : isDry ? 84 : 36 + (h % 52),
+          roundness: isDry ? 46 + (h % 28) : 64 + (h % 34),
+          angleRotation: (h % 12) * 15,
+          angleRotationRandom: isDots ? 180 : 12 + (h % 36),
           rotationMode: isDots ? 'random' : 'stroke-direction',
         },
         line: {
-          size: isMist ? 52 : isDots ? 24 : 26 + (h % 20),
-          opacity: isMist ? 38 : 74 + (h % 22),
-          flow: isMist ? 22 : isDry ? 72 : 44 + (h % 24),
-          spacing: isDots ? 28 : 4 + (h % 6),
-          stabilizer: 30,
+          size: isMist ? 54 : isDots ? 24 : 20 + (h % 28),
+          opacity: isMist ? 36 : 68 + (h % 28),
+          flow: isMist ? 18 : isDry ? 74 : 38 + (h % 36),
+          spacing: isDots ? 24 : 3 + (h % 8),
+          stabilizer: 24 + (h % 20),
           taperEnabled: !isMist && !isDots,
-          taperSizeStrength: 82,
-          taperOpacityStrength: 65,
-          scatterEnabled: isDots,
-          scatterAmount: 100,
+          taperSizeStrength: 78 + (h % 20),
+          taperOpacityStrength: 58 + (h % 32),
+          scatterEnabled: isDots || lower.includes('snow'),
+          scatterAmount: 95 + (h % 45),
           scatterTwoAxis: true,
           scatterCount: 3,
         },
         texture: {
           enabled: true,
-          pattern: isDry ? 'charcoal-grain' : 'xuan-paper',
-          depth: isDry ? 80 : 45,
-          scale: 110 + (h % 40),
-          contrast: isDry ? 155 : 120,
+          pattern: isDry ? 'charcoal-grain' : inkPatterns[h % inkPatterns.length],
+          depth: isDry ? 86 : 42 + (h % 45),
+          scale: 75 + (h % 85),
+          contrast: isDry ? 160 : 115 + (h % 55),
+          texturePerNib: true,
+          randomOffset: true,
         },
         render: {
           wetEdgeEnabled: !isDry,
-          wetEdgeStrength: 45 + (h % 30),
-          wetEdgeDepth: 40,
-          colorMixingEnabled: lower.includes('water') || lower.includes('soak') || lower.includes('moist'),
-          colorMixingMix: 50,
-          colorMixingWater: 60,
+          wetEdgeStrength: 42 + (h % 42),
+          wetEdgeDepth: 35 + (h % 35),
+          colorMixingEnabled: lower.includes('water') || lower.includes('soak') || lower.includes('moist') || isMist,
+          colorMixingMix: 45 + (h % 30),
+          colorMixingWater: 55 + (h % 30),
         },
         pressure: {
           sizePressure: true,
-          sizeMinDiameter: 12,
+          sizeMinDiameter: 10 + (h % 16),
           transfer: true,
-          transferMinOpacity: 15,
+          transferMinOpacity: 12 + (h % 18),
           curve: SOFT_CURVE,
         },
       };
@@ -911,41 +1008,53 @@ function buildCategoryDefault(categoryId: string, name: string): DeepPartial<Bru
 
     case 'oil-painting-1':
     case 'oil-painting-2': {
+      const oilPatterns: BrushSettings['texture']['pattern'][] = [
+        'canvas', 'linen', 'burlap', 'wood-grain', 'stone', 'charcoal-grain',
+      ];
       const isKnife = lower.includes('knife');
       const isRoller = lower.includes('roller');
       const isSketch = lower.includes('sketch');
+      const isThin = lower.includes('turpentine') || lower.includes('thin') || lower.includes('transparent');
       return {
         nib: {
-          nibType: isKnife || isRoller ? 'chisel' : isSketch ? 'charcoal' : 'bristle',
-          hardness: isKnife ? 96 : lower.includes('thin') || lower.includes('transparent') ? 45 : 78,
-          roundness: isKnife ? 26 : isRoller ? 35 : 65 + (h % 25),
-          angleRotation: isKnife ? 30 : 0,
+          nibType: isKnife || isRoller ? 'square' : isSketch ? 'charcoal' : 'bristle',
+          hardness: isKnife ? 98 : isThin ? 38 : 74 + (h % 20),
+          roundness: isKnife ? 22 : isRoller ? 30 : 52 + (h % 36),
+          angleRotation: isKnife ? 32 : isRoller ? 90 : (h % 4) * 18,
+          angleRotationRandom: isKnife ? 12 : 24,
         },
         line: {
-          size: isSketch ? 10 : 32 + (h % 18),
-          opacity: lower.includes('transparent') ? 55 : 94,
-          flow: lower.includes('turpentine') || lower.includes('thin') ? 42 : 85,
-          spacing: 5 + (h % 5),
-          stabilizer: 22,
+          size: isSketch ? 9 : isKnife ? 42 : 30 + (h % 20),
+          opacity: lower.includes('transparent') ? 52 : 96,
+          flow: isThin ? 38 : 88,
+          spacing: 4 + (h % 5),
+          stabilizer: 20,
+          taperEnabled: isKnife || lower.includes('stack'),
+          taperSizeStrength: 68,
         },
         texture: {
           enabled: true,
-          pattern: lower.includes('linen') ? 'linen' : 'canvas',
-          depth: 58 + (h % 28),
-          scale: 105 + (h % 35),
-          contrast: 125,
+          pattern: lower.includes('linen') ? 'linen' : oilPatterns[h % oilPatterns.length],
+          depth: isKnife ? 74 : 62 + (h % 30),
+          scale: 95 + (h % 55),
+          contrast: 138 + (h % 30),
+          texturePerNib: true,
+          randomOffset: true,
         },
         render: {
           colorMixingEnabled: true,
-          colorMixingMix: isKnife ? 62 : 48,
-          colorMixingStretch: 68,
-          colorMixingWater: lower.includes('turpentine') || lower.includes('thin') ? 45 : 12,
+          colorMixingMix: isKnife ? 72 : 56,
+          colorMixingStretch: isKnife ? 82 : 68,
+          colorMixingWater: isThin ? 52 : 12,
+          wetEdgeEnabled: lower.includes('heavy') || lower.includes('stack'),
+          wetEdgeStrength: 35,
         },
         pressure: {
           sizePressure: true,
-          sizeMinDiameter: 35,
-          transfer: lower.includes('thin'),
-          transferMinOpacity: 25,
+          sizeMinDiameter: isKnife ? 55 : 32,
+          transfer: isThin,
+          transferMinOpacity: 20,
+          curve: SOFT_CURVE,
         },
       };
     }
@@ -964,60 +1073,96 @@ function buildCategoryDefault(categoryId: string, name: string): DeepPartial<Bru
           line: { size: 18, spacing: 4, stabilizer: 25 },
         };
       }
+      const linePatterns: BrushSettings['texture']['pattern'][] = [
+        'none', 'paper-fine', 'xuan-paper', 'charcoal-grain', 'chalk-dust', 'linen', 'watercolor-paper', 'noise',
+      ];
+      const lineNibs: BrushSettings['nib']['nibType'][] = [
+        'round', 'ink', 'ellipse', 'chisel', 'charcoal',
+      ];
       const isSoft = lower.includes('mist') || lower.includes('ember') || lower.includes('shadow');
+      const isWithered = lower.includes('withered') || lower.includes('rattan') || lower.includes('fei');
+      const isBinary = lower.includes('binary');
+      const texPat = isBinary ? 'none' : isWithered ? 'charcoal-grain' : linePatterns[h % linePatterns.length];
       return {
         nib: {
-          nibType: lower.includes('withered') || lower.includes('rattan') ? 'ink' : 'round',
-          hardness: isSoft ? 48 : lower.includes('binary') ? 100 : 94 + (h % 6),
-          antiAliasing: lower.includes('binary') ? 'none' : 'high',
+          nibType: isBinary ? 'round' : isWithered ? 'ink' : lineNibs[h % lineNibs.length],
+          hardness: isSoft ? 42 : isBinary ? 100 : 82 + (h % 18),
+          roundness: isBinary ? 100 : 72 + (h % 28),
+          angleRotation: (h % 6) * 20,
+          antiAliasing: isBinary ? 'none' : 'high',
         },
         line: {
-          size: lower.includes('wide') ? 16 : 6 + (h % 7),
-          flow: isSoft ? 62 : 98,
-          spacing: 1.5,
-          stabilizer: 34 + (h % 22),
-          taperEnabled: !lower.includes('hard') && !lower.includes('binary'),
-          taperSizeStrength: 78,
+          size: lower.includes('wide') ? 16 : 5 + (h % 10),
+          flow: isSoft ? 58 : isWithered ? 82 : 96,
+          spacing: isWithered ? 3.5 : 1.5 + (h % 3) * 0.5,
+          stabilizer: 30 + (h % 26),
+          taperEnabled: !lower.includes('hard') && !isBinary,
+          taperSizeStrength: 74 + (h % 24),
+          taperOpacityStrength: isSoft ? 65 : 22,
+        },
+        texture: {
+          enabled: texPat !== 'none',
+          pattern: texPat,
+          depth: isWithered ? 76 : 36 + (h % 34),
+          scale: 85 + (h % 55),
+          contrast: 128 + (h % 32),
+          texturePerNib: true,
         },
         pressure: {
-          sizePressure: !lower.includes('binary'),
-          sizeMinDiameter: lower.includes('hard') ? 38 : 6,
-          transfer: isSoft,
-          transferMinOpacity: 18,
+          sizePressure: !isBinary,
+          sizeMinDiameter: lower.includes('hard') ? 38 : 6 + (h % 12),
+          transfer: isSoft || isWithered,
+          transferMinOpacity: 16,
           curve: FIRM_CURVE,
         },
       };
     }
 
     case 'pencil': {
+      const pencilPatterns: BrushSettings['texture']['pattern'][] = [
+        'paper-fine', 'charcoal-grain', 'chalk-dust', 'watercolor-paper', 'linen', 'canvas', 'wood-grain', 'noise',
+      ];
+      const pencilNibs: BrushSettings['nib']['nibType'][] = [
+        'charcoal', 'chalk', 'crayon', 'hatching', 'ellipse',
+      ];
+      const isSide = lower.includes('side edge');
+      const isHatch = lower.includes('hatching');
+      const isClean = lower.includes('clean') || lower.includes('straight') || lower.includes('hb');
       return {
         nib: {
-          nibType: lower.includes('hatching') ? 'hatching' : 'charcoal',
-          hardness: lower.includes('clean') || lower.includes('straight') ? 86 : 68 + (h % 20),
-          roundness: lower.includes('side edge') ? 40 : 88,
-          angleRotation: lower.includes('side edge') ? 38 : 0,
+          nibType: isHatch ? 'hatching' : isClean ? 'charcoal' : pencilNibs[h % pencilNibs.length],
+          hardness: isClean ? 88 : 54 + (h % 34),
+          roundness: isSide ? 36 : isClean ? 92 : 66 + (h % 30),
+          angleRotation: isSide ? 38 : (h % 6) * 18,
+          angleRotationRandom: isSide ? 12 : 20 + (h % 35),
         },
         line: {
-          size: lower.includes('side edge') ? 24 : lower.includes('hatching') ? 22 : 5 + (h % 7),
-          flow: 58 + (h % 28),
-          opacity: 82 + (h % 16),
-          spacing: lower.includes('broken') ? 16 : 5,
-          stabilizer: 20,
+          size: isSide ? 26 : isHatch ? 24 : 4 + (h % 9),
+          flow: 48 + (h % 38),
+          opacity: 76 + (h % 22),
+          spacing: lower.includes('broken') ? 16 : isHatch ? 12 : 3 + (h % 4),
+          stabilizer: isClean ? 28 : 16,
+          taperEnabled: !isHatch,
+          taperSizeStrength: 72,
+          taperOpacityStrength: 45,
         },
         texture: {
           enabled: true,
-          pattern: 'paper-fine',
-          depth: 58 + (h % 26),
-          scale: 88 + (h % 24),
-          contrast: 135,
+          pattern: pencilPatterns[h % pencilPatterns.length],
+          depth: 52 + (h % 40),
+          scale: 72 + (h % 64),
+          contrast: 128 + (h % 45),
+          texturePerNib: true,
+          randomOffset: true,
         },
         pressure: {
           sizePressure: true,
-          sizeMinDiameter: 30,
+          sizeMinDiameter: isSide ? 45 : 22 + (h % 18),
           transfer: true,
-          transferMinOpacity: 22,
-          tiltEnabled: lower.includes('side edge'),
-          tiltSpread: 60,
+          transferMinOpacity: 18 + (h % 16),
+          tiltEnabled: isSide,
+          tiltSpread: 65,
+          curve: isClean ? FIRM_CURVE : LINEAR_CURVE,
         },
       };
     }
@@ -1393,6 +1538,9 @@ const CATEGORY_BRUSH_LISTS: Record<string, Array<[string, string]>> = {
     ['Sponge', '海绵'],
   ],
   airbrush: [
+    ['Soft Airbrush', '柔和喷枪'],
+    ['Smooth Gradient', '渐变喷枪'],
+    ['Trapezoid Airbrush', '梯形喷枪'],
     ['Graffiti Spray', '涂鸦喷枪'],
     ['Fine Particles', '细小颗粒'],
     ['Medium Particles', '中等颗粒'],
@@ -1425,15 +1573,18 @@ const CATEGORY_BRUSH_LISTS: Record<string, Array<[string, string]>> = {
   'watercolor-1': [
     ['Masking White', '留白'],
     ['Wet Dye', '湿染'],
-    ['Line', '线'],
     ['Light Dye', '轻染'],
     ['Cherry', '樱桃'],
-    ['Fanyi', '泛沂'],
     ['Water Sand', '水砂'],
-    ['Journal', '手账'],
     ['Floating Color', '浮色'],
     ['Watercolor Paper', '水彩纸'],
     ['Xuan Paper', '宣纸'],
+    ['Leaf Veins', '叶脉'],
+    ['Wash Color', '洗色'],
+    ['Sinking Color', '沉色'],
+    ['Two Color Bloom', '双色晕染'],
+    ['Soaking', '浸渍'],
+    ['Splash', '喷溅'],
   ],
   'ink-wash-1': [
     ['Withered', '枯槁'],
@@ -1460,11 +1611,15 @@ const CATEGORY_BRUSH_LISTS: Record<string, Array<[string, string]>> = {
     ['Turpentine', '松油'],
     ['Bristle', '鬃毛'],
     ['Dry Oil Cloth', '干燥油布'],
+    ['Sketch Line', '起稿线'],
+    ['Ink Roller', '油墨滚轮'],
+    ['Linen', '亚麻'],
+    ['Thin Oil', '稀油'],
+    ['Stacking', '堆叠'],
+    ['Heavy Color', '重彩'],
   ],
   'line-work': [
-    ['Hard Pen_1', '硬笔_1'],
     ['Hard Pen', '硬笔'],
-    ['Binary Pen', '二值笔'],
     ['Perch Round', '栖圆'],
     ['Sticky Shadow', '粘影'],
     ['Hidden River', '隐川'],
@@ -1472,16 +1627,13 @@ const CATEGORY_BRUSH_LISTS: Record<string, Array<[string, string]>> = {
     ['Ink Out', '出墨'],
     ['Finger Pen', '指笔'],
     ['Hollow Ball', '空心球'],
-    ['Pen', '钢笔'],
     ['Fei White', '非白'],
-    ['Unnamed', '未名'],
     ['Withered Line', '枯线'],
     ['Ink Island', '墨屿'],
     ['Far Mist', '远弥'],
     ['Faint Ember', '微烬'],
     ['Wide Phrase', '宽辞'],
     ['Rattan', '藤条'],
-    ['Pixel Pen', '像素笔'],
   ],
   pencil: [
     ['HB Pencil', 'HB铅笔'],
@@ -1515,45 +1667,22 @@ const CATEGORY_BRUSH_LISTS: Record<string, Array<[string, string]>> = {
     ['Wave Grid', '波浪网格'],
   ],
   particles: [
-    ['Spray Paint_1', '喷漆_1'],
     ['Spray Paint', '喷漆'],
     ['Ultra Fine', '极细'],
     ['Small Particles', '小颗粒'],
     ['Coarse Grain', '粗粒'],
     ['Mixed Color Particles', '杂色颗粒'],
     ['Sparse Particles', '稀疏颗粒'],
-    ['Mixed Color Medium Particles', '杂色中颗粒'],
     ['Rough Particles', '粗糙颗粒'],
     ['Mottled Color Grains', '斑驳彩粒'],
     ['Dry Particles', '干燥颗粒'],
     ['Sediment Particles', '沉积颗粒'],
-    ['Broken Particles_1', '破碎颗粒_1'],
     ['Broken Particles', '破碎颗粒'],
   ],
-  'watercolor-2': [
-    ['Leaf Veins', '叶脉'],
-    ['Scrape Marks', '挫痕'],
-    ['Floating Light', '浮光'],
-    ['Pale Powder', '淡粉'],
-    ['Paper Blue', '纸青'],
-    ['Wash Color', '洗色'],
-    ['Sinking Color', '沉色'],
-    ['Moss Marks', '苔痕'],
-    ['Condensed Color', '凝色'],
-    ['Water Orchid', '汀兰'],
-    ['Soft Gray', '柔灰'],
-    ['Dry Dye', '干染'],
-    ['Two Color Bloom', '双色晕染'],
-    ['Soaking', '浸渍'],
-    ['Sparse Splash', '稀疏喷溅'],
-    ['Splash', '喷溅'],
-  ],
   'ink-wash-2': [
-    ['cool', 'cool'],
     ['Xuan Ink', '宣墨'],
     ['Green Xuan', '青宣'],
     ['Dipped Water', '沾水'],
-    ['Sinking Order', '沉序'],
     ['Sinking Inkstone', '沉砚'],
     ['Pale Astringent', '苍涩'],
     ['Pores', '孔隙'],
@@ -1565,8 +1694,6 @@ const CATEGORY_BRUSH_LISTS: Record<string, Array<[string, string]>> = {
     ['Dry Ink', '干墨'],
     ['Grain Dye', '颗粒染色'],
     ['Clear Water', '清水'],
-    ['Dry Ink Marks', '干燥墨迹'],
-    ['Soak White_1', '浸白_1'],
     ['Soak White', '浸白'],
     ['Water Mixed Ink Drop', '掺水滴墨'],
     ['Frost Brush', '霜豪'],
@@ -1586,7 +1713,6 @@ const CATEGORY_BRUSH_LISTS: Record<string, Array<[string, string]>> = {
     ['Iron Ink', '铁墨'],
     ['Crystal', '结晶'],
     ['Dark Brown', '深褐'],
-    ['Ellipse Information', '椭圆信息量'],
     ['Short Lines', '短线'],
     ['Mixed Color', '杂色'],
     ['Messy Fluff', '乱絮'],
@@ -1646,21 +1772,7 @@ const CATEGORY_BRUSH_LISTS: Record<string, Array<[string, string]>> = {
     ['Scrape', '刮蹭'],
     ['Light Smear', '轻涂'],
   ],
-  'oil-painting-2': [
-    ['Sketch Line', '起稿线'],
-    ['Ink Roller', '油墨滚轮'],
-    ['Expired Paint', '过期颜料'],
-    ['Linen', '亚麻'],
-    ['Interwoven', '交织'],
-    ['Bristle Brush', '毛刷'],
-    ['Thin Oil', '稀油'],
-    ['Transparent', '清透'],
-    ['Dry Marks', '燥痕'],
-    ['Stacking', '堆叠'],
-    ['Heavy Color', '重彩'],
-  ],
   outline: [
-    ['Hollow Pen', '中空笔'],
     ['Pressure Hollow', '压力空心'],
     ['Shaky Hollow', '空心抖动'],
     ['Round Hollow', '圆空心'],

@@ -1,4 +1,12 @@
-import { BrushBlendMode, BrushPreset, BrushSettings, PressurePoint, SymmetryMode } from '../types/paint';
+import {
+  BrushBlendMode,
+  BrushPreset,
+  BrushSettings,
+  PressurePoint,
+  SmudgeSettings,
+  SymmetryMode,
+  SymmetryState,
+} from '../types/paint';
 import { clamp, hexToRgb, lerpColor, rgbToHex, rgbToHsv, hsvToHex } from '../data/palettes';
 import { drawStarPath, getTextureCanvas } from './textureGenerator';
 
@@ -125,17 +133,47 @@ function getSymmetryPoints(
   y: number,
   width: number,
   height: number,
-  symmetry: SymmetryMode
-): Array<{ x: number; y: number; flipX: boolean; flipY: boolean }> {
-  const out = [{ x, y, flipX: false, flipY: false }];
+  symmetry: SymmetryMode,
+  cxNorm = 0.5,
+  cyNorm = 0.5
+): Array<{ x: number; y: number; flipX: boolean; flipY: boolean; rot: number }> {
+  const cx = width * cxNorm;
+  const cy = height * cyNorm;
+  const dx = x - cx;
+  const dy = y - cy;
+  const out: Array<{ x: number; y: number; flipX: boolean; flipY: boolean; rot: number }> = [
+    { x, y, flipX: false, flipY: false, rot: 0 },
+  ];
+
   if (symmetry === 'horizontal' || symmetry === 'quad') {
-    out.push({ x: width - x, y, flipX: true, flipY: false });
+    out.push({ x: cx - dx, y, flipX: true, flipY: false, rot: 0 });
   }
   if (symmetry === 'vertical' || symmetry === 'quad') {
-    out.push({ x, y: height - y, flipX: false, flipY: true });
+    out.push({ x, y: cy - dy, flipX: false, flipY: true, rot: 0 });
   }
   if (symmetry === 'quad') {
-    out.push({ x: width - x, y: height - y, flipX: true, flipY: true });
+    out.push({ x: cx - dx, y: cy - dy, flipX: true, flipY: true, rot: 0 });
+  }
+  if (symmetry === 'diagonal-a') {
+    out.push({ x: cx + dy, y: cy + dx, flipX: true, flipY: false, rot: Math.PI / 2 });
+  }
+  if (symmetry === 'diagonal-b') {
+    out.push({ x: cx - dy, y: cy - dx, flipX: true, flipY: false, rot: -Math.PI / 2 });
+  }
+  if (symmetry === 'radial-6' || symmetry === 'radial-8') {
+    const count = symmetry === 'radial-6' ? 6 : 8;
+    for (let i = 1; i < count; i++) {
+      const a = (i * Math.PI * 2) / count;
+      const cos = Math.cos(a);
+      const sin = Math.sin(a);
+      out.push({
+        x: cx + dx * cos - dy * sin,
+        y: cy + dx * sin + dy * cos,
+        flipX: false,
+        flipY: false,
+        rot: a,
+      });
+    }
   }
   return out;
 }
@@ -201,20 +239,25 @@ function drawRadialNibDirect(
   const h = clamp(hardness, 0, 100) / 100;
   let g: CanvasGradient;
   if (kind === 'watercolor' || kind === 'ink') {
-    g = ctx.createRadialGradient(x, y, r * Math.max(0, h * 0.5), x, y, r);
-    g.addColorStop(0, `rgba(${rgb.r},${rgb.g},${rgb.b},${kind === 'watercolor' ? 0.65 : 0.92})`);
+    g = ctx.createRadialGradient(x, y, r * Math.max(0, h * 0.42), x, y, r);
+    g.addColorStop(0, `rgba(${rgb.r},${rgb.g},${rgb.b},${kind === 'watercolor' ? 0.58 : 0.94})`);
+    g.addColorStop(0.58, `rgba(${rgb.r},${rgb.g},${rgb.b},${kind === 'watercolor' ? 0.48 : 0.84})`);
     if (wetEdgeEnabled && wetEdgeStrength > 0) {
-      g.addColorStop(0.76, `rgba(${rgb.r},${rgb.g},${rgb.b},${kind === 'watercolor' ? 0.5 : 0.75})`);
+      g.addColorStop(0.78, `rgba(${rgb.r},${rgb.g},${rgb.b},${kind === 'watercolor' ? 0.44 : 0.72})`);
       g.addColorStop(
-        0.92,
-        `rgba(${Math.max(0, rgb.r - 25)},${Math.max(0, rgb.g - 25)},${Math.max(0, rgb.b - 25)},${(wetEdgeStrength / 100) * 0.85})`
+        0.91,
+        `rgba(${Math.max(0, rgb.r - 32)},${Math.max(0, rgb.g - 32)},${Math.max(0, rgb.b - 32)},${clamp((wetEdgeStrength / 100) * 0.9, 0, 0.95)})`
       );
     }
     g.addColorStop(1, `rgba(${rgb.r},${rgb.g},${rgb.b},0)`);
   } else {
-    const innerStop = clamp(h * 0.88, 0, 0.9);
+    // True Gaussian-style multi-stop falloff for realistic airbrush & soft shading
+    const innerStop = clamp(h * 0.86, 0, 0.88);
     g = ctx.createRadialGradient(x, y, r * innerStop, x, y, r);
     g.addColorStop(0, `rgba(${rgb.r},${rgb.g},${rgb.b},1)`);
+    g.addColorStop(0.28, `rgba(${rgb.r},${rgb.g},${rgb.b},${0.68 + h * 0.25})`);
+    g.addColorStop(0.56, `rgba(${rgb.r},${rgb.g},${rgb.b},${0.28 + h * 0.35})`);
+    g.addColorStop(0.82, `rgba(${rgb.r},${rgb.g},${rgb.b},${0.06 + h * 0.14})`);
     g.addColorStop(1, `rgba(${rgb.r},${rgb.g},${rgb.b},0)`);
   }
   ctx.fillStyle = g;
@@ -639,6 +682,10 @@ export class BrushStrokeSession {
   private forceEraser: boolean;
   private forceSmudge: boolean;
   private symmetry: SymmetryMode;
+  private symmetryCenterX = 0.5;
+  private symmetryCenterY = 0.5;
+  private smudgeSettings: SmudgeSettings;
+  private stabilizerOverride: number | null = null;
   private compositeOp: GlobalCompositeOperation;
   private isHeavyNib: boolean;
   private isGradientNib: boolean;
@@ -654,6 +701,7 @@ export class BrushStrokeSession {
   private distanceAccum = 0;
   private stepCount = 0;
   private sampleDistAccum = 0;
+  public rawPoints: StrokePoint[] = [];
 
   constructor(options: {
     ctx: CanvasRenderingContext2D;
@@ -666,6 +714,9 @@ export class BrushStrokeSession {
     forceEraser?: boolean;
     forceSmudge?: boolean;
     symmetry?: SymmetryMode;
+    symmetryState?: SymmetryState;
+    smudgeSettings?: SmudgeSettings;
+    stabilizerOverride?: number | null;
     sizeOverride?: number;
     opacityOverride?: number;
   }) {
@@ -698,7 +749,19 @@ export class BrushStrokeSession {
     this.alphaLock = options.alphaLock;
     this.forceEraser = Boolean(options.forceEraser || this.settings.properties.isEraser);
     this.forceSmudge = Boolean(options.forceSmudge);
-    this.symmetry = options.symmetry ?? 'none';
+    this.symmetry = options.symmetryState?.mode ?? options.symmetry ?? 'none';
+    this.symmetryCenterX = options.symmetryState?.x ?? 0.5;
+    this.symmetryCenterY = options.symmetryState?.y ?? 0.5;
+    this.smudgeSettings = options.smudgeSettings ?? {
+      strength: 65,
+      pull: 68,
+      dilution: 22,
+      blur: 45,
+      charge: 10,
+      brushMix: 60,
+    };
+    this.stabilizerOverride =
+      options.stabilizerOverride !== undefined ? options.stabilizerOverride : null;
 
     this.compositeOp = this.forceEraser
       ? 'destination-out'
@@ -750,6 +813,7 @@ export class BrushStrokeSession {
     this.lastSmoothed = { ...pt };
     this.lastRawPoint = { ...pt };
     this.lastDabPos = { x: pt.x, y: pt.y };
+    this.rawPoints = [{ ...pt }];
     this.distanceAccum = 0;
     this.sampleDistAccum = 0;
     this.dabIndex = 0;
@@ -757,14 +821,18 @@ export class BrushStrokeSession {
 
     if (this.forceSmudge) {
       const sampled = this.sampleCanvasColor(pt.x, pt.y);
-      if (sampled) this.carriedColor = sampled;
+      const chargeAmt = clamp(this.smudgeSettings.charge / 100, 0, 1);
+      if (sampled) {
+        this.carriedColor = chargeAmt > 0 ? lerpColor(sampled, this.color, chargeAmt * 0.5) : sampled;
+      }
+      this.activeDabColor = this.carriedColor;
     } else if (this.settings.render.colorMixingEnabled) {
       const sampled = this.sampleCanvasColor(pt.x, pt.y);
       if (sampled) {
         this.carriedColor = lerpColor(
           this.color,
           sampled,
-          (this.settings.render.colorMixingMix / 100) * 0.65
+          (this.settings.render.colorMixingMix / 100) * (this.smudgeSettings.brushMix / 100) * 0.72
         );
       }
     }
@@ -779,9 +847,13 @@ export class BrushStrokeSession {
     }
 
     this.lastRawPoint = { ...pt };
-    // Light, responsive stabilizer so lines never lag noticeably behind your finger
-    const stab = clamp(this.settings.line.stabilizer, 0, 96) / 100;
-    const factor = 1 - stab * 0.55;
+    if (this.rawPoints.length < 240) {
+      this.rawPoints.push({ ...pt });
+    }
+    const baseStab =
+      this.stabilizerOverride !== null ? this.stabilizerOverride : this.settings.line.stabilizer;
+    const stab = clamp(baseStab, 0, 96) / 100;
+    const factor = 1 - stab * 0.62;
     const sx = this.lastSmoothed.x + (pt.x - this.lastSmoothed.x) * factor;
     const sy = this.lastSmoothed.y + (pt.y - this.lastSmoothed.y) * factor;
 
@@ -860,6 +932,9 @@ export class BrushStrokeSession {
         );
       }
     }
+    // Always restore canvas context state so undo/redo/clear/drawImage never inherit stale alpha or blend mode
+    this.ctx.globalAlpha = 1;
+    this.ctx.globalCompositeOperation = 'source-over';
     this.lastSmoothed = null;
     this.lastRawPoint = null;
     this.lastDabPos = null;
@@ -928,14 +1003,19 @@ export class BrushStrokeSession {
       const sampled = this.sampleCanvasColor(x, y);
       if (sampled) {
         if (this.forceSmudge) {
-          this.carriedColor = lerpColor(this.carriedColor, sampled, 0.34);
+          const pullFactor = clamp(this.smudgeSettings.pull / 100, 0.05, 0.96);
+          const pickRate = clamp((1 - pullFactor * 0.78) * (this.smudgeSettings.strength / 100), 0.06, 0.85);
+          const chargeAmt = clamp(this.smudgeSettings.charge / 100, 0, 1);
+          const targetColor = chargeAmt > 0 ? lerpColor(sampled, this.color, chargeAmt * 0.35) : sampled;
+          this.carriedColor = lerpColor(this.carriedColor, targetColor, pickRate);
         } else {
           const stretch = clamp(s.render.colorMixingStretch / 100, 0.05, 0.98);
-          const mixAmt = clamp(s.render.colorMixingMix / 100, 0, 1);
+          const mixAmt =
+            clamp(s.render.colorMixingMix / 100, 0, 1) * clamp(this.smudgeSettings.brushMix / 100, 0, 1);
           this.carriedColor = lerpColor(
             this.carriedColor,
-            lerpColor(this.color, sampled, mixAmt * 0.7),
-            1 - stretch * 0.72
+            lerpColor(this.color, sampled, mixAmt * 0.75),
+            1 - stretch * 0.74
           );
         }
       }
@@ -946,8 +1026,16 @@ export class BrushStrokeSession {
 
     const symPoints =
       this.symmetry === 'none'
-        ? [{ x, y, flipX: false, flipY: false }]
-        : getSymmetryPoints(x, y, this.width, this.height, this.symmetry);
+        ? [{ x, y, flipX: false, flipY: false, rot: 0 }]
+        : getSymmetryPoints(
+            x,
+            y,
+            this.width,
+            this.height,
+            this.symmetry,
+            this.symmetryCenterX,
+            this.symmetryCenterY
+          );
 
     for (let c = 0; c < scatterCount; c++) {
       this.dabIndex++;
@@ -978,8 +1066,22 @@ export class BrushStrokeSession {
         s.line.size * maxScale * sizeFactor * taperSize * tiltBoost * sizeJitter
       );
 
+      const smudgeAlphaMod = this.forceSmudge
+        ? clamp(
+            (this.smudgeSettings.strength / 100) * (1 - (this.smudgeSettings.dilution / 100) * 0.55),
+            0.05,
+            1
+          )
+        : 1;
+
       const dabAlpha = clamp(
-        (s.line.opacity / 100) * flowBase * pressureFlow * transferOpacity * taperOpacity * flowJitter,
+        (s.line.opacity / 100) *
+          flowBase *
+          pressureFlow *
+          transferOpacity *
+          taperOpacity *
+          flowJitter *
+          smudgeAlphaMod,
         0.005,
         1
       );
@@ -996,12 +1098,14 @@ export class BrushStrokeSession {
 
       const dabColor = this.forceEraser
         ? '#000000'
-        : computeDabColor(this.activeDabColor, this.secondaryColor, s, curvedP, seed);
+        : this.forceSmudge
+          ? this.activeDabColor
+          : computeDabColor(this.activeDabColor, this.secondaryColor, s, curvedP, seed);
 
       for (const sp of symPoints) {
         const tx = sp.x + (sp.flipX ? -sx : sx);
         const ty = sp.y + (sp.flipY ? -sy : sy);
-        const localAngle = sp.flipX ? Math.PI - angle : sp.flipY ? -angle : angle;
+        const localAngle = (sp.flipX ? Math.PI - angle : sp.flipY ? -angle : angle) + sp.rot;
         this.renderDab(tx, ty, diameter, dabColor, localAngle, dabAlpha, seed);
       }
     }
@@ -1174,4 +1278,120 @@ export function renderBrushPreview(
     else session.move({ x, y, pressure });
   }
   session.end();
+}
+
+/**
+ * Analyzes a freehand stroke and returns a clean snapped shape path
+ * (straight line, ellipse/circle, or rectangle) for the Shape Stabilizer feature.
+ */
+export function snapStrokeToShape(
+  points: StrokePoint[]
+): { kind: 'line' | 'ellipse' | 'rect'; points: StrokePoint[] } | null {
+  if (points.length < 4) return null;
+  const first = points[0];
+  const last = points[points.length - 1];
+  const directDist = Math.hypot(last.x - first.x, last.y - first.y);
+
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  let totalLen = 0;
+
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i];
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.y > maxY) maxY = p.y;
+    if (i > 0) {
+      totalLen += Math.hypot(p.x - points[i - 1].x, p.y - points[i - 1].y);
+    }
+  }
+
+  const w = maxX - minX;
+  const h = maxY - minY;
+  const diag = Math.hypot(w, h);
+  if (diag < 18 || totalLen < 18) return null;
+
+  const avgP = points.reduce((acc, p) => acc + p.pressure, 0) / points.length;
+
+  // 1. Straight line detection
+  if (directDist / totalLen > 0.86) {
+    const steps = 28;
+    const out: StrokePoint[] = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      out.push({
+        x: first.x + (last.x - first.x) * t,
+        y: first.y + (last.y - first.y) * t,
+        pressure: avgP,
+      });
+    }
+    return { kind: 'line', points: out };
+  }
+
+  // 2. Closed shape detection (circle/ellipse vs rectangle)
+  if (directDist < diag * 0.34 && w > 12 && h > 12) {
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+    const rx = w / 2;
+    const ry = h / 2;
+
+    let ellipseErr = 0;
+    let rectErr = 0;
+    for (const p of points) {
+      const nx = (p.x - cx) / rx;
+      const ny = (p.y - cy) / ry;
+      ellipseErr += Math.abs(Math.hypot(nx, ny) - 1);
+      rectErr += Math.min(Math.abs(Math.abs(nx) - 1), Math.abs(Math.abs(ny) - 1));
+    }
+    ellipseErr /= points.length;
+    rectErr /= points.length;
+
+    if (ellipseErr < rectErr * 1.15 && ellipseErr < 0.3) {
+      // Snap to circle if nearly round
+      const isCircle = Math.abs(rx - ry) / Math.max(rx, ry) < 0.22;
+      const finalRx = isCircle ? (rx + ry) / 2 : rx;
+      const finalRy = isCircle ? (rx + ry) / 2 : ry;
+      const steps = 48;
+      const out: StrokePoint[] = [];
+      for (let i = 0; i <= steps; i++) {
+        const a = (i / steps) * Math.PI * 2;
+        out.push({
+          x: cx + Math.cos(a) * finalRx,
+          y: cy + Math.sin(a) * finalRy,
+          pressure: avgP,
+        });
+      }
+      return { kind: 'ellipse', points: out };
+    }
+
+    if (rectErr < 0.24) {
+      const corners = [
+        { x: minX, y: minY },
+        { x: maxX, y: minY },
+        { x: maxX, y: maxY },
+        { x: minX, y: maxY },
+        { x: minX, y: minY },
+      ];
+      const out: StrokePoint[] = [];
+      for (let e = 0; e < 4; e++) {
+        const a = corners[e];
+        const b = corners[e + 1];
+        for (let i = 0; i < 10; i++) {
+          const t = i / 10;
+          out.push({
+            x: a.x + (b.x - a.x) * t,
+            y: a.y + (b.y - a.y) * t,
+            pressure: avgP,
+          });
+        }
+      }
+      out.push({ ...corners[0], pressure: avgP });
+      return { kind: 'rect', points: out };
+    }
+  }
+
+  return null;
 }

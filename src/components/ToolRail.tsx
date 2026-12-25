@@ -7,13 +7,17 @@ interface ToolRailProps {
   brushesOpen: boolean;
   colorsOpen: boolean;
   toolsOpen: boolean;
+  smudgeOpen: boolean;
   brushSize: number;
   brushOpacity: number;
   primaryColor: string;
   secondaryColor: string;
+  activeColorSlot: 'primary' | 'secondary';
   onTapBrush: () => void;
+  onTapSmudge: () => void;
   onSelectTool: (tool: ToolType) => void;
   onTapColors: () => void;
+  onSwapColors: () => void;
   onTapToolsGrid: () => void;
   onSizeChange: (size: number) => void;
   onOpacityChange: (opacity: number) => void;
@@ -24,6 +28,9 @@ function VerticalPillSlider({
   value,
   min,
   max,
+  color,
+  previewOpacity,
+  previewSize,
   format,
   onChange,
 }: {
@@ -31,6 +38,9 @@ function VerticalPillSlider({
   value: number;
   min: number;
   max: number;
+  color: string;
+  previewOpacity: number;
+  previewSize: number;
   format: (v: number) => string;
   onChange: (v: number) => void;
 }) {
@@ -51,11 +61,39 @@ function VerticalPillSlider({
     onChange(Math.round(min + clamped * (max - min)));
   };
 
+  const dotPx = Math.max(4, Math.min(34, previewSize * 0.34));
+
   return (
     <div className="relative flex flex-col items-center">
       {dragging && (
-        <div className="pointer-events-none absolute left-11 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-md bg-[var(--color-studio-elevated)] px-2 py-1 font-mono text-[11px] tabular-nums text-[var(--color-studio-text)] shadow-lg ring-1 ring-[var(--color-studio-border-strong)]">
-          {format(value)}
+        <div className="pointer-events-none absolute left-12 top-1/2 z-50 flex -translate-y-1/2 items-center gap-2.5 rounded-xl border border-[var(--color-studio-border-strong)] bg-[var(--color-studio-panel)]/95 px-3 py-2 shadow-2xl backdrop-blur-md">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-black/30 ring-1 ring-white/10">
+            <span
+              className="rounded-full shadow"
+              style={{
+                width: dotPx,
+                height: dotPx,
+                backgroundColor: color,
+                opacity: Math.max(0.08, previewOpacity / 100),
+              }}
+            />
+          </div>
+          <div className="flex w-24 flex-col gap-1">
+            <div className="flex items-center justify-between text-[10px]">
+              <span className="font-medium text-[var(--color-studio-muted)]">
+                {label === 'S' ? 'Size' : 'Opacity'}
+              </span>
+              <span className="font-mono font-semibold tabular-nums text-[var(--color-studio-text)]">
+                {format(value)}
+              </span>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+              <div
+                className="h-full rounded-full bg-[var(--color-studio-accent)]"
+                style={{ width: `${ratio * 100}%` }}
+              />
+            </div>
+          </div>
         </div>
       )}
       <div
@@ -114,18 +152,24 @@ export function ToolRail({
   brushesOpen,
   colorsOpen,
   toolsOpen,
+  smudgeOpen,
   brushSize,
   brushOpacity,
   primaryColor,
   secondaryColor,
+  activeColorSlot,
   onTapBrush,
+  onTapSmudge,
   onSelectTool,
   onTapColors,
+  onSwapColors,
   onTapToolsGrid,
   onSizeChange,
   onOpacityChange,
 }: ToolRailProps) {
   const brushActive = activeTool === 'brush' || brushesOpen;
+  const activeHex = activeColorSlot === 'primary' ? primaryColor : secondaryColor;
+  const otherHex = activeColorSlot === 'primary' ? secondaryColor : primaryColor;
 
   return (
     <aside className="relative z-40 flex w-12 shrink-0 flex-col items-center justify-between border-r border-[var(--color-studio-border)] bg-[var(--color-studio-panel)] py-2.5">
@@ -155,20 +199,28 @@ export function ToolRail({
           />
         </button>
 
-        {/* 2. Blend / Smudge */}
+        {/* 2. Blend / Smudge (tap again to open smudge settings) */}
         <button
           type="button"
-          onClick={() => onSelectTool('smudge')}
-          title="Blend / Smudge (S)"
+          onClick={onTapSmudge}
+          title="Blend / Smudge (S) · Tap again for settings"
           aria-label="Blend"
           aria-pressed={activeTool === 'smudge'}
-          className={`flex h-10 w-10 items-center justify-center rounded-lg transition-colors active:scale-95 ${
-            activeTool === 'smudge'
+          className={`relative flex h-10 w-10 items-center justify-center rounded-lg transition-colors active:scale-95 ${
+            activeTool === 'smudge' || smudgeOpen
               ? 'bg-[var(--color-studio-accent)]/20 text-[var(--color-studio-accent)]'
               : 'text-[var(--color-studio-text)]/85 hover:bg-[var(--color-studio-surface)]'
           }`}
         >
           <Blend className="h-5 w-5" />
+          <span
+            aria-hidden="true"
+            className={`absolute bottom-1.5 right-1.5 h-0 w-0 border-b-[5px] border-l-[5px] border-l-transparent ${
+              smudgeOpen || activeTool === 'smudge'
+                ? 'border-b-[var(--color-studio-accent)]'
+                : 'border-b-[var(--color-studio-muted)]'
+            }`}
+          />
         </button>
 
         {/* 3. Eraser */}
@@ -187,32 +239,38 @@ export function ToolRail({
           <Eraser className="h-5 w-5" />
         </button>
 
-        {/* 4. Color Circle (toggles Colors dropdown; shows subtle secondary dot) */}
-        <button
-          type="button"
-          onClick={onTapColors}
-          title={colorsOpen ? 'Close Colors' : `Colors (${primaryColor.toUpperCase()})`}
-          aria-label="Colors"
-          aria-expanded={colorsOpen}
-          className={`relative flex h-10 w-10 items-center justify-center rounded-lg transition-colors active:scale-95 ${
-            colorsOpen
-              ? 'bg-[var(--color-studio-accent)]/20'
-              : 'hover:bg-[var(--color-studio-surface)]'
-          }`}
-        >
-          <span
-            className={`h-6 w-6 rounded-full shadow-md transition-transform ${
+        {/* 4. Handy 1st & 2nd Color Slots (tap main circle to open Colors, tap 2nd dot to swap!) */}
+        <div className="relative flex h-11 w-10 items-center justify-center">
+          <button
+            type="button"
+            onClick={onTapColors}
+            title={colorsOpen ? 'Close Colors' : `Colors (${activeHex.toUpperCase()})`}
+            aria-label="Colors"
+            aria-expanded={colorsOpen}
+            className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors active:scale-95 ${
               colorsOpen
-                ? 'scale-105 ring-2 ring-[var(--color-studio-accent)]'
-                : 'ring-1 ring-white/30'
+                ? 'bg-[var(--color-studio-accent)]/20'
+                : 'hover:bg-[var(--color-studio-surface)]'
             }`}
-            style={{ backgroundColor: primaryColor }}
+          >
+            <span
+              className={`h-6 w-6 rounded-full shadow-md transition-transform ${
+                colorsOpen
+                  ? 'scale-105 ring-2 ring-[var(--color-studio-accent)]'
+                  : 'ring-2 ring-white/40'
+              }`}
+              style={{ backgroundColor: activeHex }}
+            />
+          </button>
+          <button
+            type="button"
+            onClick={onSwapColors}
+            title={`Swap 1st & 2nd color (${otherHex.toUpperCase()})`}
+            aria-label="Swap primary and secondary color"
+            className="absolute bottom-0.5 right-0.5 h-3.5 w-3.5 rounded-full ring-2 ring-[var(--color-studio-panel)] transition-transform hover:scale-125 active:scale-90"
+            style={{ backgroundColor: otherHex }}
           />
-          <span
-            className="absolute bottom-1.5 right-1.5 h-2.5 w-2.5 rounded-full ring-1 ring-[var(--color-studio-panel)]"
-            style={{ backgroundColor: secondaryColor }}
-          />
-        </button>
+        </div>
 
         {/* 5. Eyedropper */}
         <button
@@ -230,15 +288,20 @@ export function ToolRail({
           <Pipette className="h-5 w-5" />
         </button>
 
-        {/* 6. Tools Grid (toggles quick studio actions dropdown) */}
+        {/* 6. Tools Grid (Fill, Pan, Lasso, Symmetry, Reference, QR, Frame) */}
         <button
           type="button"
           onClick={onTapToolsGrid}
-          title={toolsOpen ? 'Hide Tools' : 'More Tools'}
+          title={toolsOpen ? 'Hide Tools' : 'More Tools (Lasso, Mirror, Reference, QR)'}
           aria-label="More Tools"
           aria-expanded={toolsOpen}
           className={`relative flex h-10 w-10 items-center justify-center rounded-lg transition-colors active:scale-95 ${
-            toolsOpen || activeTool === 'fill' || activeTool === 'pan'
+            toolsOpen ||
+            activeTool === 'fill' ||
+            activeTool === 'pan' ||
+            activeTool === 'lasso' ||
+            activeTool === 'lasso-fill' ||
+            activeTool === 'lasso-erase'
               ? 'bg-[var(--color-studio-accent)]/20 text-[var(--color-studio-accent)]'
               : 'text-[var(--color-studio-text)]/85 hover:bg-[var(--color-studio-surface)]'
           }`}
@@ -255,13 +318,16 @@ export function ToolRail({
         </button>
       </div>
 
-      {/* Bottom vertical Size (S) & Opacity (O) pill sliders */}
+      {/* Bottom vertical Size (S) & Opacity (O) pill sliders with live preview bar */}
       <div className="flex flex-col items-center gap-3 pb-1">
         <VerticalPillSlider
           label="S"
           value={brushSize}
           min={1}
           max={160}
+          color={activeHex}
+          previewSize={brushSize}
+          previewOpacity={brushOpacity}
           format={(v) => `${v}px`}
           onChange={onSizeChange}
         />
@@ -270,6 +336,9 @@ export function ToolRail({
           value={brushOpacity}
           min={1}
           max={100}
+          color={activeHex}
+          previewSize={brushSize}
+          previewOpacity={brushOpacity}
           format={(v) => `${v}%`}
           onChange={onOpacityChange}
         />

@@ -4,6 +4,9 @@ export type ToolType =
   | 'smudge'
   | 'eyedropper'
   | 'fill'
+  | 'lasso'
+  | 'lasso-fill'
+  | 'lasso-erase'
   | 'pan';
 
 export type LayerBlendMode =
@@ -271,6 +274,7 @@ export interface LayerMeta {
   opacity: number; // 0..100
   blendMode: LayerBlendMode;
   alphaLock: boolean;
+  clippingMask?: boolean;
   locked: boolean;
   thumbnail?: string;
 }
@@ -282,7 +286,58 @@ export interface ColorPalette {
   builtIn?: boolean;
 }
 
-export type SymmetryMode = 'none' | 'horizontal' | 'vertical' | 'quad';
+export type SymmetryMode =
+  | 'none'
+  | 'horizontal'
+  | 'vertical'
+  | 'quad'
+  | 'diagonal-a'
+  | 'diagonal-b'
+  | 'radial-6'
+  | 'radial-8';
+
+export interface SymmetryState {
+  mode: SymmetryMode;
+  x: number; // normalized 0..1
+  y: number; // normalized 0..1
+  locked: boolean;
+  showGuides: boolean;
+}
+
+export interface SmudgeSettings {
+  strength: number; // 1..100 (how strongly pixels are smeared)
+  pull: number; // 0..100 (stretch length of smeared color)
+  dilution: number; // 0..100 (wetness / transparency)
+  blur: number; // 0..100 (softness of smudge edge)
+  charge: number; // 0..100 (how much active brush color mixes in)
+  brushMix: number; // 0..100 (render color mixing multiplier)
+}
+
+export interface EyedropperSettings {
+  longTapEnabled: boolean;
+  delayMs: number; // 200..900
+  sampleSource: 'composite' | 'layer';
+  autoReturnToBrush: boolean;
+}
+
+export interface ShapeStabilizerSettings {
+  enabled: boolean;
+  globalStabilizer: number; // 0..100
+  snapEnabled: boolean;
+  holdDelayMs: number; // 250..1000
+}
+
+export interface GalleryArtwork {
+  id: string;
+  title: string;
+  date: string;
+  width: number;
+  height: number;
+  thumbnail: string;
+  backgroundColor: string;
+  transparentBackground: boolean;
+  isTemplate?: boolean;
+}
 
 export interface CanvasConfig {
   width: number;

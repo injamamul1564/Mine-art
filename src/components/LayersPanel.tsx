@@ -147,6 +147,22 @@ export function LayersPanel({
             >
               Alpha
             </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                onUpdateLayer(activeLayer.id, { clippingMask: !activeLayer.clippingMask })
+              }
+              disabled={layers.findIndex((l) => l.id === activeLayer.id) === 0}
+              title="Clipping Mask (clip to layer below)"
+              className={`rounded-md px-2 py-1.5 text-[11px] font-medium transition-colors whitespace-nowrap disabled:opacity-35 ${
+                activeLayer.clippingMask
+                  ? 'bg-sky-500/20 text-sky-400 ring-1 ring-sky-400/50'
+                  : 'bg-[var(--color-studio-surface)] text-[var(--color-studio-muted)] hover:text-[var(--color-studio-text)]'
+              }`}
+            >
+              Clip
+            </button>
           </div>
 
           <div className="flex flex-col gap-1">
@@ -244,6 +260,8 @@ export function LayersPanel({
               }}
               onClick={() => onSelectLayer(layer.id)}
               className={`group flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors cursor-pointer ${
+                layer.clippingMask ? 'ml-4 border-l-2 border-sky-400/70' : ''
+              } ${
                 active
                   ? 'bg-[var(--color-studio-accent)]/16 ring-1 ring-[var(--color-studio-accent)]/60'
                   : 'bg-[var(--color-studio-surface)]/55 hover:bg-[var(--color-studio-surface)]'
@@ -292,6 +310,7 @@ export function LayersPanel({
                   />
                 ) : (
                   <div className="truncate text-xs font-medium text-[var(--color-studio-text)]">
+                    {layer.clippingMask && <span className="mr-1 text-sky-400">↳</span>}
                     {layer.name}
                   </div>
                 )}
@@ -300,6 +319,7 @@ export function LayersPanel({
                   <span>·</span>
                   <span className="font-mono tabular-nums">{Math.round(layer.opacity)}%</span>
                   {layer.alphaLock && <span className="text-[var(--color-studio-accent)]">· α</span>}
+                  {layer.clippingMask && <span className="text-sky-400">· Clip</span>}
                 </div>
               </div>
 

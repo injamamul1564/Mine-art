@@ -391,64 +391,83 @@ export function ColorsPanel({
         <span className="h-[3px] w-8 rounded-full bg-white/25" />
       </div>
 
-      {/* Header Row: Colors | [Prev|Active] pill | Secondary square | Close */}
+      {/* Header Row: Colors | 1st / Swap / 2nd / + Save | Close */}
       <div className="flex shrink-0 items-center justify-between gap-2 px-3 pb-2 pt-0.5">
-        <div className="flex items-center gap-1.5">
-          <span className="text-[14px] font-semibold tracking-tight text-[var(--color-studio-text)]">
-            Colors
-          </span>
-          {activeSlot === 'secondary' && (
-            <span className="text-[10px] font-medium text-[var(--color-studio-accent)]">
-              2nd
-            </span>
-          )}
-        </div>
+        <span className="text-[14px] font-semibold tracking-tight text-[var(--color-studio-text)]">
+          Colors
+        </span>
 
         <div className="flex items-center gap-1.5">
-          {/* Split Previous | Active Pill */}
-          <div className="flex h-6 w-12 overflow-hidden rounded-[5px] ring-1 ring-white/20 shadow-sm">
-            <button
-              type="button"
-              onClick={handleRevertPrevious}
-              title={`Previous: ${previousColor.toUpperCase()} (tap to revert)`}
-              aria-label="Revert to previous color"
-              className="h-full w-1/2 transition-opacity hover:opacity-90"
-              style={{ backgroundColor: previousColor }}
-            />
-            <button
-              type="button"
-              onClick={() => onChangeActiveSlot(activeSlot === 'primary' ? 'primary' : 'secondary')}
-              title={`Current ${activeSlot}: ${activeColor.toUpperCase()}`}
-              aria-label="Current active color"
-              className="h-full w-1/2"
-              style={{ backgroundColor: activeColor }}
-            />
-          </div>
-
-          {/* Swap / Secondary Slot Square */}
+          {/* 1st (Primary) Slot */}
           <button
             type="button"
-            onClick={() => {
-              onChangeActiveSlot(activeSlot === 'primary' ? 'secondary' : 'primary');
-            }}
-            title={`Switch to ${activeSlot === 'primary' ? 'Secondary' : 'Primary'} (${(activeSlot === 'primary' ? secondaryColor : primaryColor).toUpperCase()})`}
-            aria-label="Switch primary and secondary slot"
-            className={`h-6 w-6 rounded-[5px] shadow-sm transition-transform active:scale-95 ${
-              activeSlot === 'secondary'
-                ? 'ring-2 ring-[var(--color-studio-accent)]'
-                : 'ring-1 ring-white/25'
+            onClick={() => onChangeActiveSlot('primary')}
+            title={`1st Color (Primary): ${primaryColor.toUpperCase()}`}
+            aria-label="Select 1st color slot"
+            className={`relative flex h-7 items-center gap-1 rounded-md px-1.5 text-[10px] font-semibold transition-all ${
+              activeSlot === 'primary'
+                ? 'bg-[var(--color-studio-accent)]/20 text-white ring-2 ring-[var(--color-studio-accent)]'
+                : 'bg-[var(--color-studio-surface)] text-[var(--color-studio-muted)] ring-1 ring-white/15 hover:text-white'
             }`}
-            style={{
-              backgroundColor: activeSlot === 'primary' ? secondaryColor : primaryColor,
-            }}
-          />
+          >
+            <span
+              className="h-4 w-4 rounded-sm ring-1 ring-white/25"
+              style={{ backgroundColor: primaryColor }}
+            />
+            <span>1st</span>
+          </button>
+
+          {/* One-tap Swap */}
+          <button
+            type="button"
+            onClick={onSwapColors}
+            title="Swap 1st & 2nd Colors (X)"
+            aria-label="Swap 1st and 2nd colors"
+            className="flex h-7 w-6 items-center justify-center rounded-md bg-[var(--color-studio-surface)] text-[var(--color-studio-muted)] ring-1 ring-white/10 hover:bg-[var(--color-studio-elevated)] hover:text-white active:scale-95"
+          >
+            <ArrowLeftRight className="h-3 w-3" />
+          </button>
+
+          {/* 2nd (Secondary) Slot */}
+          <button
+            type="button"
+            onClick={() => onChangeActiveSlot('secondary')}
+            title={`2nd Color (Secondary): ${secondaryColor.toUpperCase()}`}
+            aria-label="Select 2nd color slot"
+            className={`relative flex h-7 items-center gap-1 rounded-md px-1.5 text-[10px] font-semibold transition-all ${
+              activeSlot === 'secondary'
+                ? 'bg-[var(--color-studio-accent)]/20 text-white ring-2 ring-[var(--color-studio-accent)]'
+                : 'bg-[var(--color-studio-surface)] text-[var(--color-studio-muted)] ring-1 ring-white/15 hover:text-white'
+            }`}
+          >
+            <span
+              className="h-4 w-4 rounded-sm ring-1 ring-white/25"
+              style={{ backgroundColor: secondaryColor }}
+            />
+            <span>2nd</span>
+          </button>
+
+          {/* + Save Current Color */}
+          <button
+            type="button"
+            onClick={handleSaveToRecent}
+            title="Save current color to Recent (+)"
+            aria-label="Save color"
+            className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors active:scale-95 ${
+              saveFeedback
+                ? 'bg-[var(--color-studio-accent)] text-white'
+                : 'bg-[var(--color-studio-surface)] text-[var(--color-studio-text)] ring-1 ring-white/15 hover:bg-[var(--color-studio-elevated)]'
+            }`}
+          >
+            <Plus className="h-3.5 w-3.5" />
+          </button>
 
           {onClose && (
             <button
               type="button"
               onClick={onClose}
               aria-label="Close Colors"
-              className="ml-0.5 flex h-6 w-6 items-center justify-center rounded-md text-[var(--color-studio-muted)] hover:bg-[var(--color-studio-surface)] hover:text-[var(--color-studio-text)]"
+              className="flex h-7 w-6 items-center justify-center rounded-md text-[var(--color-studio-muted)] hover:bg-[var(--color-studio-surface)] hover:text-[var(--color-studio-text)]"
             >
               <X className="h-3.5 w-3.5" />
             </button>

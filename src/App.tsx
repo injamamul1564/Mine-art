@@ -4,11 +4,18 @@ import {
   FlipHorizontal2,
   Frame,
   Hand,
+  Home,
+  Image as ImageIcon,
+  Lasso,
+  Lock,
   Maximize2,
   PaintBucket,
   Plus,
+  QrCode,
+  RotateCcw,
   SlidersHorizontal,
   Trash2,
+  Unlock,
   X,
 } from 'lucide-react';
 import { BUILT_IN_BRUSHES, cloneBrushSettings, createBaseSettings } from './data/brushCatalog';
@@ -22,14 +29,22 @@ import { ColorsPanel } from './components/ColorsPanel';
 import { BrushStudioModal } from './components/BrushStudioModal';
 import { NewCanvasModal } from './components/NewCanvasModal';
 import { FrameModal } from './components/FrameModal';
+import { GalleryHome } from './components/GalleryHome';
+import { QrImportModal } from './components/QrImportModal';
+import { ReferenceWindow } from './components/ReferenceWindow';
 import { ART_FRAMES, renderFramedExport } from './engine/frameRenderer';
 import {
   ArtFrameStyle,
   BrushPreset,
   CanvasConfig,
   ColorPalette,
+  EyedropperSettings,
+  GalleryArtwork,
   LayerMeta,
+  ShapeStabilizerSettings,
+  SmudgeSettings,
   SymmetryMode,
+  SymmetryState,
   ToolType,
 } from './types/paint';
 
@@ -38,6 +53,7 @@ const STORAGE_KEYS = {
   favorites: 'atelier_brush_favs_v1',
   palettes: 'atelier_brush_palettes_v1',
   recentColors: 'atelier_brush_recent_v1',
+  gallery: 'atelier_gallery_v1',
 };
 
 interface HistoryEntry {
@@ -56,7 +72,13 @@ function createLayerCanvas(width: number, height: number): HTMLCanvasElement {
 function cloneCanvas(src: HTMLCanvasElement): HTMLCanvasElement {
   const copy = createLayerCanvas(src.width, src.height);
   const ctx = copy.getContext('2d');
-  if (ctx) ctx.drawImage(src, 0, 0);
+  if (ctx) {
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(src, 0, 0);
+    ctx.restore();
+  }
   return copy;
 }
 
@@ -161,19 +183,84 @@ export default function App() {
   const [primaryColor, setPrimaryColor] = useState<string>('#1f4e5f');
   const [secondaryColor, setSecondaryColor] = useState<string>('#d9a959');
   const [activeColorSlot, setActiveColorSlot] = useState<'primary' | 'secondary'>('primary');
-  const [symmetry, setSymmetry] = useState<SymmetryMode>('none');
+  const [symmetryState, setSymmetryState] = useState<SymmetryState>({
+    mode: 'none',
+    x: 0.5,
+    y: 0.5,
+    locked: false,
+    showGuides: true,
+  });
+
+  const [smudgeSettings, setSmudgeSettings] = useState<SmudgeSettings>({
+    strength: 70,
+    pull: 72,
+    dilution: 18,
+    blur: 45,
+    charge: 8,
+    brushMix: 65,
+  });
+
+  const [eyedropperSettings, setEyedropperSettings] = useState<EyedropperSettings>({
+    longTapEnabled: true,
+    delayMs: 420,
+    sampleSource: 'composite',
+    autoReturnToBrush: true,
+  });
+
+  const [shapeStabilizer, setShapeStabilizer] = useState<ShapeStabilizerSettings>({
+    enabled: false,
+    globalStabilizer: 45,
+    snapEnabled: true,
+    holdDelayMs: 450,
+  });
+
+  // View mode: 'gallery' (1st pic with blue +) -> NewCanvasModal (2nd pic) -> 'editor'
+  const [appView, setAppView] = useState<'gallery' | 'editor'>('gallery');
+  const [gallery, setGallery] = useState<GalleryArtwork[]>(() =>
+    loadJson<GalleryArtwork[]>(STORAGE_KEYS.gallery, [
+      {
+        id: 'art-welcome',
+        title: 'Untitled Canvas',
+        date: new Date().toISOString().slice(0, 10),
+        width: 1080,
+        height: 1440,
+        thumbnail: '',
+        backgroundColor: '#ffffff',
+        transparentBackground: false,
+      },
+    ])
+  );
+  const [activeArtworkId, setActiveArtworkId] = useState<string>('art-welcome');
 
   // Viewport transform
   const [zoom, setZoom] = useState<number>(0.72);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
   // Floating popovers (tap icon to open, tap again or tap outside to close)
-  type PopoverType = 'none' | 'brushes' | 'colors' | 'layers' | 'tools' | 'settings';
+  type PopoverType = 'none' | 'brushes' | 'colors' | 'layers' | 'tools' | 'smudge' | 'settings';
   const [activePopover, setActivePopover] = useState<PopoverType>('none');
   const [frameStyle, setFrameStyle] = useState<ArtFrameStyle>('studio');
   const [showFrameModal, setShowFrameModal] = useState(false);
   const [studioBrushId, setStudioBrushId] = useState<string | null>(null);
   const [showNewCanvas, setShowNewCanvas] = useState(false);
+  const [showQrImport, setShowQrImport] = useState(false);
+  const [showReference, setShowReference] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 1500);
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.gallery, JSON.stringify(gallery));
+    } catch {
+      // ignore quota
+    }
+  }, [gallery]);
 
   const activeBrush = useMemo(
     () => brushes.find((b) => b.id === activeBrushId) ?? brushes[0],
@@ -292,6 +379,27 @@ export default function App() {
     [refreshLayerThumbnail]
   );
 
+  const handleCancelStroke = useCallback(
+    (layerId: string) => {
+      const c = layerCanvasesRef.current.get(layerId);
+      const pending = pendingBeforeRef.current;
+      if (c && pending && pending.layerId === layerId) {
+        const ctx = c.getContext('2d');
+        if (ctx) {
+          ctx.save();
+          ctx.globalAlpha = 1;
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.clearRect(0, 0, c.width, c.height);
+          ctx.drawImage(pending.snapshot, 0, 0);
+          ctx.restore();
+        }
+      }
+      pendingBeforeRef.current = null;
+      setCompositeTrigger((v) => v + 1);
+    },
+    []
+  );
+
   const handleUndo = useCallback(() => {
     const entry = undoStackRef.current.pop();
     if (!entry) return;
@@ -299,8 +407,12 @@ export default function App() {
     if (c) {
       const ctx = c.getContext('2d');
       if (ctx) {
+        ctx.save();
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
         ctx.clearRect(0, 0, c.width, c.height);
         ctx.drawImage(entry.before, 0, 0);
+        ctx.restore();
       }
       refreshLayerThumbnail(entry.layerId);
     }
@@ -316,8 +428,12 @@ export default function App() {
     if (c) {
       const ctx = c.getContext('2d');
       if (ctx) {
+        ctx.save();
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
         ctx.clearRect(0, 0, c.width, c.height);
         ctx.drawImage(entry.after, 0, 0);
+        ctx.restore();
       }
       refreshLayerThumbnail(entry.layerId);
     }
@@ -518,7 +634,97 @@ export default function App() {
     img.src = url;
   };
 
-  const handleCreateNewCanvas = (nextConfig: CanvasConfig) => {
+  const compositeToCanvas = useCallback((): HTMLCanvasElement => {
+    const out = createLayerCanvas(canvasConfig.width, canvasConfig.height);
+    const ctx = out.getContext('2d')!;
+    if (!canvasConfig.transparentBackground) {
+      ctx.fillStyle = canvasConfig.backgroundColor;
+      ctx.fillRect(0, 0, canvasConfig.width, canvasConfig.height);
+    }
+    let i = 0;
+    while (i < layers.length) {
+      const base = layers[i];
+      if (!base.visible) {
+        i++;
+        while (i < layers.length && layers[i].clippingMask) i++;
+        continue;
+      }
+      const baseSrc = layerCanvasesRef.current.get(base.id);
+      if (!baseSrc) {
+        i++;
+        continue;
+      }
+      const clipped: LayerMeta[] = [];
+      let j = i + 1;
+      while (j < layers.length && layers[j].clippingMask) {
+        if (layers[j].visible) clipped.push(layers[j]);
+        j++;
+      }
+      if (clipped.length === 0) {
+        ctx.save();
+        ctx.globalAlpha = base.opacity / 100;
+        ctx.globalCompositeOperation = base.blendMode === 'normal' ? 'source-over' : base.blendMode;
+        ctx.drawImage(baseSrc, 0, 0);
+        ctx.restore();
+      } else {
+        const buf = createLayerCanvas(canvasConfig.width, canvasConfig.height);
+        const bctx = buf.getContext('2d')!;
+        bctx.drawImage(baseSrc, 0, 0);
+        for (const cl of clipped) {
+          const clSrc = layerCanvasesRef.current.get(cl.id);
+          if (!clSrc) continue;
+          bctx.save();
+          bctx.globalAlpha = cl.opacity / 100;
+          bctx.globalCompositeOperation = 'source-atop';
+          bctx.drawImage(clSrc, 0, 0);
+          bctx.restore();
+        }
+        ctx.save();
+        ctx.globalAlpha = base.opacity / 100;
+        ctx.globalCompositeOperation = base.blendMode === 'normal' ? 'source-over' : base.blendMode;
+        ctx.drawImage(buf, 0, 0);
+        ctx.restore();
+      }
+      i = j;
+    }
+    return out;
+  }, [canvasConfig, layers]);
+
+  const saveGallerySnapshot = useCallback(() => {
+    try {
+      const out = compositeToCanvas();
+      const thumb = document.createElement('canvas');
+      thumb.width = 240;
+      thumb.height = 320;
+      const tctx = thumb.getContext('2d');
+      if (tctx) {
+        const scale = Math.min(thumb.width / out.width, thumb.height / out.height);
+        const dw = out.width * scale;
+        const dh = out.height * scale;
+        tctx.drawImage(out, (thumb.width - dw) / 2, (thumb.height - dh) / 2, dw, dh);
+      }
+      const dataUrl = thumb.toDataURL('image/png', 0.8);
+      setGallery((prev) =>
+        prev.map((a) =>
+          a.id === activeArtworkId
+            ? {
+                ...a,
+                thumbnail: dataUrl,
+                width: canvasConfig.width,
+                height: canvasConfig.height,
+                backgroundColor: canvasConfig.backgroundColor,
+                transparentBackground: canvasConfig.transparentBackground,
+                date: new Date().toISOString().slice(0, 10),
+              }
+            : a
+        )
+      );
+    } catch {
+      // ignore thumbnail errors
+    }
+  }, [activeArtworkId, canvasConfig, compositeToCanvas]);
+
+  const handleCreateNewCanvas = (nextConfig: CanvasConfig, title = 'Untitled Canvas') => {
     layerCanvasesRef.current.clear();
     const id = `layer-${Date.now()}`;
     layerCanvasesRef.current.set(id, createLayerCanvas(nextConfig.width, nextConfig.height));
@@ -540,32 +746,51 @@ export default function App() {
     setHistoryCounts({ undo: 0, redo: 0 });
     setZoom(computeFitZoom(nextConfig.width, nextConfig.height));
     setPan({ x: 0, y: 0 });
+    const artId = `art-${Date.now()}`;
+    setActiveArtworkId(artId);
+    setGallery((prev) => [
+      {
+        id: artId,
+        title,
+        date: new Date().toISOString().slice(0, 10),
+        width: nextConfig.width,
+        height: nextConfig.height,
+        thumbnail: '',
+        backgroundColor: nextConfig.backgroundColor,
+        transparentBackground: nextConfig.transparentBackground,
+      },
+      ...prev,
+    ]);
+    setAppView('editor');
     setCompositeTrigger((v) => v + 1);
   };
 
   const handleExportPng = () => {
-    const out = createLayerCanvas(canvasConfig.width, canvasConfig.height);
-    const ctx = out.getContext('2d')!;
-    if (!canvasConfig.transparentBackground) {
-      ctx.fillStyle = canvasConfig.backgroundColor;
-      ctx.fillRect(0, 0, canvasConfig.width, canvasConfig.height);
-    }
-    for (const layer of layers) {
-      if (!layer.visible) continue;
-      const src = layerCanvasesRef.current.get(layer.id);
-      if (!src) continue;
-      ctx.save();
-      ctx.globalAlpha = layer.opacity / 100;
-      ctx.globalCompositeOperation = layer.blendMode === 'normal' ? 'source-over' : layer.blendMode;
-      ctx.drawImage(src, 0, 0);
-      ctx.restore();
-    }
+    const out = compositeToCanvas();
     const framed = renderFramedExport(out, frameStyle);
     const link = document.createElement('a');
     link.download = `atelier-painting-${Date.now()}.png`;
     link.href = framed.toDataURL('image/png');
     link.click();
   };
+
+  const handleImportBrushes = useCallback(
+    (imported: BrushPreset[]) => {
+      if (imported.length === 0) return;
+      setBrushes((prev) => {
+        const next = [...prev, ...imported];
+        persistBrushes(next);
+        return next;
+      });
+      const first = imported[0];
+      setActiveBrushId(first.id);
+      setBrushSize(first.settings.line.size);
+      setBrushOpacity(first.settings.line.opacity);
+      setActiveTool('brush');
+      showToast(`Imported ${imported.length} brush${imported.length === 1 ? '' : 'es'}`);
+    },
+    [persistBrushes, showToast]
+  );
 
   // Brush CRUD
   const handleSaveBrush = (updated: BrushPreset) => {
@@ -718,20 +943,71 @@ export default function App() {
 
   const studioBrush = studioBrushId ? brushes.find((b) => b.id === studioBrushId) : null;
 
+  const symmetryModes: Array<{ mode: SymmetryMode; label: string }> = [
+    { mode: 'none', label: 'Off' },
+    { mode: 'horizontal', label: 'Mirror H' },
+    { mode: 'vertical', label: 'Mirror V' },
+    { mode: 'quad', label: 'Quad' },
+    { mode: 'diagonal-a', label: 'Diag ↘' },
+    { mode: 'diagonal-b', label: 'Diag ↙' },
+    { mode: 'radial-6', label: 'Radial 6' },
+    { mode: 'radial-8', label: 'Radial 8' },
+  ];
+
   const cycleSymmetry = () => {
-    const order: SymmetryMode[] = ['none', 'horizontal', 'vertical', 'quad'];
-    const idx = order.indexOf(symmetry);
-    setSymmetry(order[(idx + 1) % order.length]);
+    const idx = symmetryModes.findIndex((m) => m.mode === symmetryState.mode);
+    const next = symmetryModes[(idx + 1) % symmetryModes.length];
+    setSymmetryState((s) => ({ ...s, mode: next.mode }));
   };
 
   const symmetryLabel =
-    symmetry === 'horizontal'
-      ? 'Mirror H'
-      : symmetry === 'vertical'
-        ? 'Mirror V'
-        : symmetry === 'quad'
-          ? 'Quad'
-          : 'Off';
+    symmetryModes.find((m) => m.mode === symmetryState.mode)?.label ?? 'Off';
+
+  if (appView === 'gallery') {
+    return (
+      <>
+        <GalleryHome
+          artworks={gallery}
+          onTapPlus={() => setShowNewCanvas(true)}
+          onOpenArtwork={(art) => {
+            setActiveArtworkId(art.id);
+            setCanvasConfig({
+              width: art.width,
+              height: art.height,
+              backgroundColor: art.backgroundColor,
+              transparentBackground: art.transparentBackground,
+            });
+            setAppView('editor');
+          }}
+          onDeleteArtwork={(id) =>
+            setGallery((prev) => prev.filter((a) => a.id !== id))
+          }
+          onOpenQrImport={() => setShowQrImport(true)}
+        />
+
+        {showNewCanvas && (
+          <NewCanvasModal
+            current={canvasConfig}
+            onCreate={(cfg, title) => handleCreateNewCanvas(cfg, title)}
+            onImportImageAsCanvas={(file) => {
+              setAppView('editor');
+              handleImportImage(file);
+            }}
+            onOpenQrImport={() => setShowQrImport(true)}
+            onClose={() => setShowNewCanvas(false)}
+          />
+        )}
+
+        {showQrImport && (
+          <QrImportModal
+            activeBrush={activeBrush}
+            onImportBrushes={handleImportBrushes}
+            onClose={() => setShowQrImport(false)}
+          />
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-[var(--color-studio-bg)]">
@@ -756,10 +1032,12 @@ export default function App() {
           brushesOpen={activePopover === 'brushes'}
           colorsOpen={activePopover === 'colors'}
           toolsOpen={activePopover === 'tools'}
+          smudgeOpen={activePopover === 'smudge'}
           brushSize={brushSize}
           brushOpacity={brushOpacity}
           primaryColor={primaryColor}
           secondaryColor={secondaryColor}
+          activeColorSlot={activeColorSlot}
           onTapBrush={() => {
             if (activePopover === 'brushes') {
               setActivePopover('none');
@@ -768,23 +1046,79 @@ export default function App() {
               setActivePopover('brushes');
             }
           }}
+          onTapSmudge={() => {
+            if (activePopover === 'smudge') {
+              setActivePopover('none');
+            } else if (activeTool === 'smudge') {
+              setActivePopover('smudge');
+            } else {
+              setActiveTool('smudge');
+              setActivePopover('none');
+            }
+          }}
           onSelectTool={(tool) => {
             setActiveTool(tool);
             setActivePopover('none');
           }}
           onTapColors={() => setActivePopover((p) => (p === 'colors' ? 'none' : 'colors'))}
+          onSwapColors={handleSwapColors}
           onTapToolsGrid={() => setActivePopover((p) => (p === 'tools' ? 'none' : 'tools'))}
           onSizeChange={setBrushSize}
           onOpacityChange={setBrushOpacity}
         />
 
-        {/* Click-outside dismiss layer (below TopBar/ToolRail z-40 so re-tapping icon toggles cleanly) */}
+        {/* Click-outside dismiss layer */}
         {activePopover !== 'none' && (
           <div
             onClick={() => setActivePopover('none')}
             aria-hidden="true"
             className="absolute inset-0 z-20 bg-black/15"
           />
+        )}
+
+        {/* Smudge & Render Brush Settings Popover */}
+        {activePopover === 'smudge' && (
+          <div className="absolute left-14 top-14 z-30 flex w-[256px] max-w-[calc(100vw-64px)] flex-col gap-3 rounded-xl border border-[var(--color-studio-border-strong)] bg-[var(--color-studio-panel)] p-3.5 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-[var(--color-studio-text)]">
+                Smudge &amp; Render Settings
+              </span>
+              <button
+                type="button"
+                onClick={() => setActivePopover('none')}
+                className="rounded p-0.5 text-[var(--color-studio-muted)] hover:text-white"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            {(
+              [
+                ['strength', 'Strength', smudgeSettings.strength],
+                ['pull', 'Pull / Stretch', smudgeSettings.pull],
+                ['dilution', 'Dilution (Wet)', smudgeSettings.dilution],
+                ['blur', 'Edge Softness', smudgeSettings.blur],
+                ['charge', 'Color Charge', smudgeSettings.charge],
+                ['brushMix', 'Render Mix', smudgeSettings.brushMix],
+              ] as const
+            ).map(([key, label, val]) => (
+              <div key={key} className="flex flex-col gap-1">
+                <div className="flex justify-between text-[11px]">
+                  <span className="text-[var(--color-studio-muted)]">{label}</span>
+                  <span className="font-mono tabular-nums text-[var(--color-studio-text)]">{val}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={key === 'strength' ? 5 : 0}
+                  max={100}
+                  value={val}
+                  onChange={(e) =>
+                    setSmudgeSettings((s) => ({ ...s, [key]: Number(e.target.value) }))
+                  }
+                  className="studio-slider"
+                />
+              </div>
+            ))}
+          </div>
         )}
 
         {/* Brushes Dropdown Popover */}
@@ -874,7 +1208,7 @@ export default function App() {
 
         {/* Quick Tools Grid Dropdown Popover */}
         {activePopover === 'tools' && (
-          <div className="absolute left-14 top-[224px] z-30 w-[236px] max-w-[calc(100vw-64px)] overflow-hidden rounded-xl border border-[var(--color-studio-border-strong)] bg-[var(--color-studio-panel)] p-2 shadow-2xl">
+          <div className="absolute left-14 top-[180px] z-30 flex w-[264px] max-w-[calc(100vw-64px)] flex-col gap-2 overflow-hidden rounded-xl border border-[var(--color-studio-border-strong)] bg-[var(--color-studio-panel)] p-2.5 shadow-2xl">
             <div className="grid grid-cols-2 gap-1.5">
               <button
                 type="button"
@@ -882,7 +1216,7 @@ export default function App() {
                   setActiveTool('fill');
                   setActivePopover('none');
                 }}
-                className={`flex items-center gap-2 rounded-lg px-2.5 py-2.5 text-xs font-medium transition-colors ${
+                className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${
                   activeTool === 'fill'
                     ? 'bg-[var(--color-studio-accent)]/20 text-[var(--color-studio-accent)]'
                     : 'bg-[var(--color-studio-surface)]/80 text-[var(--color-studio-text)] hover:bg-[var(--color-studio-elevated)]'
@@ -897,7 +1231,7 @@ export default function App() {
                   setActiveTool('pan');
                   setActivePopover('none');
                 }}
-                className={`flex items-center gap-2 rounded-lg px-2.5 py-2.5 text-xs font-medium transition-colors ${
+                className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${
                   activeTool === 'pan'
                     ? 'bg-[var(--color-studio-accent)]/20 text-[var(--color-studio-accent)]'
                     : 'bg-[var(--color-studio-surface)]/80 text-[var(--color-studio-text)] hover:bg-[var(--color-studio-elevated)]'
@@ -906,17 +1240,127 @@ export default function App() {
                 <Hand className="h-4 w-4 shrink-0" />
                 Pan
               </button>
+
+              {/* Lasso Tools */}
               <button
                 type="button"
-                onClick={cycleSymmetry}
-                className={`flex items-center gap-2 rounded-lg px-2.5 py-2.5 text-xs font-medium transition-colors ${
-                  symmetry !== 'none'
+                onClick={() => {
+                  setActiveTool('lasso');
+                  setActivePopover('none');
+                }}
+                className={`col-span-2 flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${
+                  activeTool === 'lasso'
                     ? 'bg-[var(--color-studio-accent)]/20 text-[var(--color-studio-accent)]'
                     : 'bg-[var(--color-studio-surface)]/80 text-[var(--color-studio-text)] hover:bg-[var(--color-studio-elevated)]'
                 }`}
               >
-                <FlipHorizontal2 className="h-4 w-4 shrink-0" />
-                <span className="truncate">{symmetry === 'none' ? 'Symmetry' : symmetryLabel}</span>
+                <Lasso className="h-4 w-4 shrink-0" />
+                Lasso Select
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTool('lasso-fill');
+                  setActivePopover('none');
+                }}
+                className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-medium transition-colors ${
+                  activeTool === 'lasso-fill'
+                    ? 'bg-[var(--color-studio-accent)]/20 text-[var(--color-studio-accent)]'
+                    : 'bg-[var(--color-studio-surface)]/80 text-[var(--color-studio-text)] hover:bg-[var(--color-studio-elevated)]'
+                }`}
+              >
+                <Lasso className="h-3.5 w-3.5 shrink-0" />
+                Lasso Fill
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTool('lasso-erase');
+                  setActivePopover('none');
+                }}
+                className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-medium transition-colors ${
+                  activeTool === 'lasso-erase'
+                    ? 'bg-red-500/20 text-red-300'
+                    : 'bg-[var(--color-studio-surface)]/80 text-[var(--color-studio-text)] hover:bg-[var(--color-studio-elevated)]'
+                }`}
+              >
+                <Lasso className="h-3.5 w-3.5 shrink-0" />
+                Lasso Erase
+              </button>
+            </div>
+
+            {/* Movable Mirror Selector */}
+            <div className="flex flex-col gap-1.5 rounded-lg bg-[var(--color-studio-bg)]/60 p-2">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--color-studio-text)]">
+                  <FlipHorizontal2 className="h-3.5 w-3.5 text-[var(--color-studio-accent)]" />
+                  Mirror
+                </span>
+                {symmetryState.mode !== 'none' && (
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setSymmetryState((s) => ({ ...s, locked: !s.locked }))}
+                      title={symmetryState.locked ? 'Unlock mirror center' : 'Lock mirror center'}
+                      className="rounded p-1 text-[var(--color-studio-muted)] hover:bg-[var(--color-studio-surface)] hover:text-white"
+                    >
+                      {symmetryState.locked ? <Lock className="h-3 w-3 text-amber-400" /> : <Unlock className="h-3 w-3" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSymmetryState((s) => ({ ...s, x: 0.5, y: 0.5 }))}
+                      title="Center mirror"
+                      className="rounded p-1 text-[var(--color-studio-muted)] hover:bg-[var(--color-studio-surface)] hover:text-white"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                    </button>
+                  </div>
+                )}
+              </div>
+              <div className="grid grid-cols-4 gap-1">
+                {symmetryModes.map((m) => (
+                  <button
+                    key={m.mode}
+                    type="button"
+                    onClick={() => setSymmetryState((s) => ({ ...s, mode: m.mode }))}
+                    className={`rounded px-1 py-1 text-[10px] font-medium transition-colors ${
+                      symmetryState.mode === m.mode
+                        ? 'bg-[var(--color-studio-accent)] text-white'
+                        : 'bg-[var(--color-studio-surface)] text-[var(--color-studio-muted)] hover:text-white'
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowReference((v) => !v);
+                  setActivePopover('none');
+                }}
+                className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-medium transition-colors ${
+                  showReference
+                    ? 'bg-[var(--color-studio-accent)]/20 text-[var(--color-studio-accent)]'
+                    : 'bg-[var(--color-studio-surface)]/80 text-[var(--color-studio-text)] hover:bg-[var(--color-studio-elevated)]'
+                }`}
+              >
+                <ImageIcon className="h-3.5 w-3.5 shrink-0" />
+                Reference
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActivePopover('none');
+                  setShowQrImport(true);
+                }}
+                className="flex items-center gap-1.5 rounded-lg bg-[var(--color-studio-surface)]/80 px-2.5 py-2 text-[11px] font-medium text-[var(--color-studio-text)] transition-colors hover:bg-[var(--color-studio-elevated)]"
+              >
+                <QrCode className="h-3.5 w-3.5 shrink-0 text-[var(--color-studio-accent)]" />
+                QR Brush
               </button>
               <button
                 type="button"
@@ -924,9 +1368,9 @@ export default function App() {
                   setActivePopover('none');
                   setShowFrameModal(true);
                 }}
-                className="flex items-center gap-2 rounded-lg bg-[var(--color-studio-surface)]/80 px-2.5 py-2.5 text-xs font-medium text-[var(--color-studio-text)] transition-colors hover:bg-[var(--color-studio-elevated)]"
+                className="flex items-center gap-1.5 rounded-lg bg-[var(--color-studio-surface)]/80 px-2.5 py-2 text-[11px] font-medium text-[var(--color-studio-text)] transition-colors hover:bg-[var(--color-studio-elevated)]"
               >
-                <Frame className="h-4 w-4 shrink-0" />
+                <Frame className="h-3.5 w-3.5 shrink-0" />
                 Frame
               </button>
               <button
@@ -935,10 +1379,10 @@ export default function App() {
                   setActivePopover('none');
                   setStudioBrushId(activeBrush.id);
                 }}
-                className="col-span-2 flex items-center gap-2 rounded-lg bg-[var(--color-studio-surface)]/80 px-2.5 py-2.5 text-xs font-medium text-[var(--color-studio-text)] transition-colors hover:bg-[var(--color-studio-elevated)]"
+                className="flex items-center gap-1.5 rounded-lg bg-[var(--color-studio-surface)]/80 px-2.5 py-2 text-[11px] font-medium text-[var(--color-studio-text)] transition-colors hover:bg-[var(--color-studio-elevated)]"
               >
-                <SlidersHorizontal className="h-4 w-4 shrink-0" />
-                Customize Active Brush
+                <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+                Brush Lab
               </button>
               <button
                 type="button"
@@ -946,9 +1390,9 @@ export default function App() {
                   handleClearActiveLayer();
                   setActivePopover('none');
                 }}
-                className="flex items-center gap-2 rounded-lg bg-[var(--color-studio-surface)]/80 px-2.5 py-2.5 text-xs font-medium text-red-400 transition-colors hover:bg-red-500/15"
+                className="flex items-center justify-center gap-1.5 rounded-lg bg-[var(--color-studio-surface)]/80 px-2.5 py-2 text-[11px] font-medium text-red-400 transition-colors hover:bg-red-500/15"
               >
-                <Trash2 className="h-4 w-4 shrink-0" />
+                <Trash2 className="h-3.5 w-3.5 shrink-0" />
                 Clear
               </button>
               <button
@@ -957,9 +1401,9 @@ export default function App() {
                   setActivePopover('none');
                   handleExportPng();
                 }}
-                className="flex items-center gap-2 rounded-lg bg-[var(--color-studio-accent)] px-2.5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[var(--color-studio-accent-hover)]"
+                className="flex items-center justify-center gap-1.5 rounded-lg bg-[var(--color-studio-accent)] px-2.5 py-2 text-[11px] font-semibold text-white transition-colors hover:bg-[var(--color-studio-accent-hover)]"
               >
-                <Download className="h-4 w-4 shrink-0" />
+                <Download className="h-3.5 w-3.5 shrink-0" />
                 Export
               </button>
             </div>
@@ -1003,9 +1447,21 @@ export default function App() {
           </div>
         )}
 
-        {/* Settings / Studio Menu Popover */}
+        {/* Settings / Studio Menu Popover (Shape Stabilizer + Eyedropper Settings + QR + Gallery) */}
         {activePopover === 'settings' && (
-          <div className="absolute right-2 top-2 z-30 flex w-[224px] flex-col gap-0.5 overflow-hidden rounded-xl border border-[var(--color-studio-border-strong)] bg-[var(--color-studio-panel)] p-1.5 shadow-2xl">
+          <div className="absolute right-2 top-2 z-30 flex max-h-[calc(100%-16px)] w-[264px] flex-col gap-1 overflow-y-auto rounded-xl border border-[var(--color-studio-border-strong)] bg-[var(--color-studio-panel)] p-2 shadow-2xl">
+            <button
+              type="button"
+              onClick={() => {
+                saveGallerySnapshot();
+                setActivePopover('none');
+                setAppView('gallery');
+              }}
+              className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[var(--color-studio-text)] hover:bg-[var(--color-studio-surface)]"
+            >
+              <Home className="h-4 w-4 text-[var(--color-studio-accent)]" />
+              Back to Gallery
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -1021,18 +1477,32 @@ export default function App() {
               type="button"
               onClick={() => {
                 setActivePopover('none');
-                setShowFrameModal(true);
+                setShowQrImport(true);
               }}
               className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[var(--color-studio-text)] hover:bg-[var(--color-studio-surface)]"
             >
-              <Frame className="h-4 w-4 text-[var(--color-studio-muted)]" />
-              Art Frame
+              <QrCode className="h-4 w-4 text-[var(--color-studio-accent)]" />
+              QR Brush Engine
             </button>
             <button
               type="button"
               onClick={() => {
-                cycleSymmetry();
+                setShowReference((v) => !v);
+                setActivePopover('none');
               }}
+              className="flex items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[var(--color-studio-text)] hover:bg-[var(--color-studio-surface)]"
+            >
+              <span className="flex items-center gap-2.5">
+                <ImageIcon className="h-4 w-4 text-[var(--color-studio-muted)]" />
+                Reference Window
+              </span>
+              <span className="text-[10px] text-[var(--color-studio-accent)]">
+                {showReference ? 'On' : 'Off'}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={cycleSymmetry}
               className="flex items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[var(--color-studio-text)] hover:bg-[var(--color-studio-surface)]"
             >
               <span className="flex items-center gap-2.5">
@@ -1043,16 +1513,142 @@ export default function App() {
                 {symmetryLabel}
               </span>
             </button>
+
+            <div className="my-1 h-px bg-[var(--color-studio-border)]" />
+
+            {/* Shape Stabilizer Settings */}
+            <div className="flex flex-col gap-2 rounded-lg bg-[var(--color-studio-bg)]/60 p-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold text-[var(--color-studio-text)]">
+                  Shape Stabilizer
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setShapeStabilizer((s) => ({ ...s, enabled: !s.enabled }))
+                  }
+                  className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
+                    shapeStabilizer.enabled
+                      ? 'bg-[var(--color-studio-accent)] text-white'
+                      : 'bg-[var(--color-studio-surface)] text-[var(--color-studio-muted)]'
+                  }`}
+                >
+                  {shapeStabilizer.enabled ? 'ON' : 'OFF'}
+                </button>
+              </div>
+              <div className="flex flex-col gap-1">
+                <div className="flex justify-between text-[10px] text-[var(--color-studio-muted)]">
+                  <span>Stroke Smoothing</span>
+                  <span className="font-mono">{shapeStabilizer.globalStabilizer}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={95}
+                  value={shapeStabilizer.globalStabilizer}
+                  onChange={(e) =>
+                    setShapeStabilizer((s) => ({
+                      ...s,
+                      globalStabilizer: Number(e.target.value),
+                      enabled: true,
+                    }))
+                  }
+                  className="studio-slider"
+                />
+              </div>
+              <label className="flex cursor-pointer items-center justify-between text-[11px] text-[var(--color-studio-muted)]">
+                <span>Auto-Snap Shapes</span>
+                <input
+                  type="checkbox"
+                  checked={shapeStabilizer.snapEnabled}
+                  onChange={(e) =>
+                    setShapeStabilizer((s) => ({
+                      ...s,
+                      snapEnabled: e.target.checked,
+                    }))
+                  }
+                  className="accent-[var(--color-studio-accent)]"
+                />
+              </label>
+            </div>
+
+            {/* Eyedropper Settings */}
+            <div className="flex flex-col gap-2 rounded-lg bg-[var(--color-studio-bg)]/60 p-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold text-[var(--color-studio-text)]">
+                  Eyedropper (Long Tap)
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setEyedropperSettings((s) => ({
+                      ...s,
+                      longTapEnabled: !s.longTapEnabled,
+                    }))
+                  }
+                  className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
+                    eyedropperSettings.longTapEnabled
+                      ? 'bg-[var(--color-studio-accent)] text-white'
+                      : 'bg-[var(--color-studio-surface)] text-[var(--color-studio-muted)]'
+                  }`}
+                >
+                  {eyedropperSettings.longTapEnabled ? 'ON' : 'OFF'}
+                </button>
+              </div>
+              <div className="flex flex-col gap-1">
+                <div className="flex justify-between text-[10px] text-[var(--color-studio-muted)]">
+                  <span>Hold Delay</span>
+                  <span className="font-mono">{eyedropperSettings.delayMs}ms</span>
+                </div>
+                <input
+                  type="range"
+                  min={220}
+                  max={800}
+                  step={20}
+                  value={eyedropperSettings.delayMs}
+                  onChange={(e) =>
+                    setEyedropperSettings((s) => ({
+                      ...s,
+                      delayMs: Number(e.target.value),
+                    }))
+                  }
+                  className="studio-slider"
+                />
+              </div>
+              <div className="flex items-center justify-between gap-1 text-[10px]">
+                <span className="text-[var(--color-studio-muted)]">Sample</span>
+                <div className="flex overflow-hidden rounded bg-[var(--color-studio-surface)]">
+                  {(['composite', 'layer'] as const).map((src) => (
+                    <button
+                      key={src}
+                      type="button"
+                      onClick={() =>
+                        setEyedropperSettings((s) => ({ ...s, sampleSource: src }))
+                      }
+                      className={`px-2 py-0.5 capitalize ${
+                        eyedropperSettings.sampleSource === src
+                          ? 'bg-[var(--color-studio-accent)] text-white'
+                          : 'text-[var(--color-studio-muted)]'
+                      }`}
+                    >
+                      {src}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="my-1 h-px bg-[var(--color-studio-border)]" />
             <button
               type="button"
               onClick={() => {
                 setActivePopover('none');
-                setStudioBrushId(activeBrush.id);
+                setShowFrameModal(true);
               }}
               className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[var(--color-studio-text)] hover:bg-[var(--color-studio-surface)]"
             >
-              <SlidersHorizontal className="h-4 w-4 text-[var(--color-studio-muted)]" />
-              Brush Studio
+              <Frame className="h-4 w-4 text-[var(--color-studio-muted)]" />
+              Art Frame
             </button>
             <button
               type="button"
@@ -1065,7 +1661,6 @@ export default function App() {
               <Maximize2 className="h-4 w-4 text-[var(--color-studio-muted)]" />
               Fit Canvas to Screen
             </button>
-            <div className="my-1 h-px bg-[var(--color-studio-border)]" />
             <button
               type="button"
               onClick={() => {
@@ -1103,22 +1698,52 @@ export default function App() {
           secondaryColor={secondaryColor}
           brushSize={brushSize}
           brushOpacity={brushOpacity}
-          symmetry={symmetry}
+          symmetryState={symmetryState}
+          smudgeSettings={smudgeSettings}
+          eyedropperSettings={eyedropperSettings}
+          shapeStabilizer={shapeStabilizer}
           frameStyle={frameStyle}
           zoom={zoom}
           pan={pan}
           onPanChange={setPan}
           onZoomChange={setZoom}
+          onSymmetryCenterChange={(x, y) =>
+            setSymmetryState((s) => ({ ...s, x, y }))
+          }
           onFitView={fitView}
+          onPickColor={(hex, fromLongTap) => {
+            if (activeColorSlot === 'primary') handleChangePrimary(hex, true);
+            else handleChangeSecondary(hex, true);
+            if (!fromLongTap && eyedropperSettings.autoReturnToBrush) {
+              setActiveTool('brush');
+            }
+          }}
+          onUndo={handleUndo}
+          onBeforeStroke={handleBeforeStroke}
+          onCancelStroke={handleCancelStroke}
+          onCommitStroke={handleCommitStroke}
+          onShowToast={showToast}
+        />
+      </div>
+
+      {/* Reference Floating Window */}
+      {showReference && (
+        <ReferenceWindow
           onPickColor={(hex) => {
             if (activeColorSlot === 'primary') handleChangePrimary(hex, true);
             else handleChangeSecondary(hex, true);
-            setActiveTool('brush');
+            showToast(`Picked ${hex.toUpperCase()}`);
           }}
-          onBeforeStroke={handleBeforeStroke}
-          onCommitStroke={handleCommitStroke}
+          onClose={() => setShowReference(false)}
         />
-      </div>
+      )}
+
+      {/* Ephemeral Toast (Undo, Picked #HEX, Snapped to circle, Imported brushes) */}
+      {toast && (
+        <div className="pointer-events-none fixed left-1/2 top-16 z-50 -translate-x-1/2 rounded-full bg-black/80 px-4 py-1.5 text-xs font-semibold text-white shadow-xl ring-1 ring-white/15 backdrop-blur-sm">
+          {toast}
+        </div>
+      )}
 
       {studioBrush && (
         <BrushStudioModal
@@ -1135,8 +1760,18 @@ export default function App() {
       {showNewCanvas && (
         <NewCanvasModal
           current={canvasConfig}
-          onCreate={handleCreateNewCanvas}
+          onCreate={(cfg, title) => handleCreateNewCanvas(cfg, title)}
+          onImportImageAsCanvas={(file) => handleImportImage(file)}
+          onOpenQrImport={() => setShowQrImport(true)}
           onClose={() => setShowNewCanvas(false)}
+        />
+      )}
+
+      {showQrImport && (
+        <QrImportModal
+          activeBrush={activeBrush}
+          onImportBrushes={handleImportBrushes}
+          onClose={() => setShowQrImport(false)}
         />
       )}
 
