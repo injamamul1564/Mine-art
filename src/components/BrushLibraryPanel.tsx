@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Copy, Plus, Search, SlidersHorizontal, Star, X } from 'lucide-react';
 import { BRUSH_CATEGORIES } from '../data/brushCatalog';
 import { renderBrushPreview } from '../engine/brushEngine';
@@ -18,7 +18,9 @@ interface BrushLibraryPanelProps {
   onClose?: () => void;
 }
 
-function BrushStrokePreview({
+const previewImageCache = new Map<string, string>();
+
+const BrushStrokePreview = memo(function BrushStrokePreview({
   brush,
   active,
   primaryColor,
@@ -36,7 +38,38 @@ function BrushStrokePreview({
     if (!canvas) return;
     const isLight = primaryColor.toLowerCase() === '#ffffff';
     const previewColor = active && !isLight ? '#eceef2' : '#d5dae3';
-    renderBrushPreview(canvas, brush, previewColor, secondaryColor);
+    const cacheKey = `${brush.id}:${brush.settings.line.size}:${brush.settings.nib.hardness}:${previewColor}:${secondaryColor}`;
+    const cachedUrl = previewImageCache.get(cacheKey);
+
+    if (cachedUrl) {
+      const img = new Image();
+      img.onload = () => {
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0);
+      };
+      img.src = cachedUrl;
+      return;
+    }
+
+    let cancelled = false;
+    const run = () => {
+      if (cancelled || !ref.current) return;
+      renderBrushPreview(ref.current, brush, previewColor, secondaryColor);
+      try {
+        if (previewImageCache.size > 400) previewImageCache.clear();
+        previewImageCache.set(cacheKey, ref.current.toDataURL());
+      } catch {
+        // Ignore toDataURL errors if any
+      }
+    };
+
+    const rafId = window.requestAnimationFrame(run);
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(rafId);
+    };
   }, [brush, active, primaryColor, secondaryColor]);
 
   return (
@@ -47,7 +80,7 @@ function BrushStrokePreview({
       className="pointer-events-none h-7 w-full rounded-sm opacity-95"
     />
   );
-}
+});
 
 export function BrushLibraryPanel({
   brushes,

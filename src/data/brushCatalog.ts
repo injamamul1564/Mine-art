@@ -494,6 +494,87 @@ function buildCategoryDefault(categoryId: string, name: string): DeepPartial<Bru
     }
 
     case 'line-art': {
+      if (lower === 'traditional pencil') {
+        return {
+          nib: { shapeEnabled: true, antiAliasing: 'none', nibType: 'round', hardness: 100, roundness: 100, angleRotation: 0, angleRotationRandom: 180, rotationMode: 'none' },
+          line: { size: 15, opacity: 100, flow: 100, spacing: 11, spacingRandom: 1, stabilizer: 0 },
+          texture: { enabled: true, pattern: 'paper-fine', texturePerNib: true, scale: 30, brightness: 50, contrast: 100, depth: 100, blendMode: 'multiply' },
+          pressure: { sizePressure: true, sizeMinDiameter: 30, flowMin: 0, curve: LINEAR_CURVE },
+        };
+      }
+      if (lower === 'rough pencil') {
+        return {
+          nib: { shapeEnabled: true, antiAliasing: 'none', nibType: 'round', hardness: 100, roundness: 100, angleRotation: 72, angleRotationRandom: 180, rotationMode: 'none' },
+          line: { size: 14, opacity: 100, flow: 40, spacing: 2, spacingRandom: 1, stabilizer: 0 },
+          texture: { enabled: true, pattern: 'charcoal-grain', texturePerNib: true, scale: 119, brightness: 0, contrast: 100, depth: 100, blendMode: 'multiply' },
+          pressure: { sizePressure: true, sizeMinDiameter: 50, flowMin: 0, curve: LINEAR_CURVE },
+        };
+      }
+      if (lower === 'charcoal pencil') {
+        return {
+          nib: { shapeEnabled: true, antiAliasing: 'none', nibType: 'round', hardness: 100, roundness: 100, angleRotation: 255, angleRotationRandom: 0, rotationMode: 'none' },
+          line: { size: 20, opacity: 100, flow: 60, spacing: 7, spacingRandom: 1, stabilizer: 0 },
+          texture: { enabled: true, pattern: 'paper-fine', texturePerNib: true, scale: 30, brightness: 27, contrast: 100, depth: 100, blendMode: 'multiply' },
+          pressure: { sizePressure: true, sizeMinDiameter: 10, flowMin: 0, curve: LINEAR_CURVE },
+        };
+      }
+      if (lower === '2b pencil') {
+        return {
+          nib: { shapeEnabled: true, antiAliasing: 'none', nibType: 'round', hardness: 73, roundness: 100, angleRotation: 0, angleRotationRandom: 33, rotationMode: 'none', hollowOpacityIndependent: false },
+          line: { size: 8, opacity: 100, flow: 100, spacing: 3, stabilizer: 25, taperEnabled: true, taperSizeStrength: 38, taperOpacityStrength: 100 },
+          texture: { enabled: true, pattern: 'paper-fine', randomOffset: true, texturePerNib: true, scale: 20, brightness: 3, contrast: 0, depth: 100, blendMode: 'darken' },
+          pressure: { sizePressure: true, sizeMinDiameter: 50, flowMin: 50, curve: LINEAR_CURVE },
+        };
+      }
+      if (lower === 'art pen') {
+        return {
+          nib: { shapeEnabled: true, antiAliasing: 'none', nibType: 'square', hardness: 100, roundness: 100, angleRotation: 237, angleRotationRandom: 180, rotationMode: 'none' },
+          line: { size: 20, opacity: 100, flow: 100, spacing: 2, sizeRandom: 50, spacingRandom: 1, stabilizer: 0 },
+          texture: { enabled: true, pattern: 'stone', randomOffset: true, texturePerNib: true, scale: 149, brightness: 100, contrast: 0, depth: 100, blendMode: 'multiply' },
+          pressure: { sizePressure: true, sizeMinDiameter: 0, flowMin: 10, curve: LINEAR_CURVE },
+        };
+      }
+      if (lower === 'sign pen') {
+        return {
+          nib: { shapeEnabled: true, antiAliasing: 'none', nibType: 'round', hardness: 100, roundness: 100, angleRotation: 0, rotationMode: 'none' },
+          line: { size: 20, opacity: 100, flow: 70, spacing: 7, spacingRandom: 1, stabilizer: 0 },
+          texture: { enabled: true, pattern: 'paper-fine', texturePerNib: true, scale: 20, brightness: 53, contrast: 100, depth: 100, blendMode: 'multiply' },
+          pressure: { sizePressure: true, sizeMinDiameter: 40, flowMin: 0, curve: LINEAR_CURVE },
+        };
+      }
+      if (lower === 'technical pen') {
+        return {
+          nib: { shapeEnabled: true, antiAliasing: 'none', nibType: 'round', hardness: 100, roundness: 100, angleRotation: 0, angleRotationRandom: 180, rotationMode: 'none' },
+          line: { size: 6, opacity: 100, flow: 100, spacing: 2, sizeRandom: 10, spacingRandom: 1, stabilizer: 0 },
+          texture: { enabled: true, pattern: 'paper-fine', texturePerNib: true, scale: 20, brightness: 0, contrast: 100, depth: 100, blendMode: 'multiply' },
+          pressure: { sizePressure: true, sizeMinDiameter: 100, flowMin: 0, curve: LINEAR_CURVE },
+        };
+      }
+      if (lower === 'felt brush pen') {
+        return {
+          nib: { shapeEnabled: true, antiAliasing: 'none', nibType: 'round', hardness: 100, roundness: 100, angleRotation: 354, rotationMode: 'none' },
+          line: { size: 90, opacity: 100, flow: 60, spacing: 5, spacingRandom: 1, stabilizer: 0 },
+          texture: { enabled: true, pattern: 'stone', texturePerNib: true, scale: 20, brightness: 10, contrast: 100, depth: 100, blendMode: 'multiply' },
+          pressure: { sizePressure: true, sizeMinDiameter: 0, flowMin: 0, curve: LINEAR_CURVE },
+        };
+      }
+      if (lower === 'handwriting pen') {
+        return {
+          nib: { shapeEnabled: true, antiAliasing: 'high', nibType: 'round', hardness: 100, roundness: 100, angleRotation: 0, rotationMode: 'none' },
+          line: { size: 30, opacity: 100, flow: 100, spacing: 6, spacingRandom: 1, stabilizer: 0 },
+          texture: { enabled: false, pattern: 'stone', texturePerNib: false, scale: 20, brightness: 10, contrast: 100, depth: 100, blendMode: 'multiply' },
+          pressure: { sizePressure: true, sizeMinDiameter: 0, flowMin: 0, curve: LINEAR_CURVE },
+        };
+      }
+      if (lower === 'cork stick') {
+        return {
+          nib: { shapeEnabled: true, antiAliasing: 'none', nibType: 'round', hardness: 100, roundness: 100, angleRotation: 0, rotationMode: 'stroke-direction' },
+          line: { size: 10, opacity: 100, flow: 100, spacing: 10, spacingRandom: 1, stabilizer: 0 },
+          texture: { enabled: true, pattern: 'charcoal-grain', texturePerNib: true, scale: 100, brightness: 10, contrast: 100, depth: 100, blendMode: 'multiply' },
+          color: { hueJitter: 100, brightnessJitter: 100 },
+          pressure: { sizePressure: true, sizeMinDiameter: 0, flowMin: 100, curve: LINEAR_CURVE },
+        };
+      }
       const isPencil = lower.includes('pencil') || lower.includes('cork');
       const isDry = lower.includes('rough') || lower.includes('charcoal') || lower.includes('ancient');
       return {
