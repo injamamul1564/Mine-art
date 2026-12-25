@@ -237,12 +237,82 @@ function buildCategoryDefault(categoryId: string, name: string): DeepPartial<Bru
   const lower = name.toLowerCase();
 
   switch (categoryId) {
+    case 'round-tip': {
+      if (lower === 'pressure hard round') {
+        return {
+          nib: { hardness: 100, roundness: 100, angleRotation: 0, rotationMode: 'stroke-direction' },
+          line: { size: 11, opacity: 100, flow: 100, spacing: 1, stabilizer: 20 },
+          pressure: { sizePressure: true, sizeMinDiameter: 0, flowMin: 100, curve: LINEAR_CURVE },
+        };
+      }
+      if (lower === 'hard round') {
+        return {
+          nib: { hardness: 100, roundness: 100, angleRotation: 0, rotationMode: 'stroke-direction' },
+          line: { size: 30, opacity: 100, flow: 100, spacing: 1, stabilizer: 20 },
+          pressure: { sizePressure: false, sizeMinDiameter: 0, flowMin: 100, curve: LINEAR_CURVE },
+        };
+      }
+      if (lower === 'hard pressure flow') {
+        return {
+          nib: { hardness: 100, roundness: 100, angleRotation: 0, rotationMode: 'stroke-direction' },
+          line: { size: 53, opacity: 100, flow: 20, spacing: 2, stabilizer: 20 },
+          pressure: { sizePressure: true, sizeMinDiameter: 0, flowMin: 0, curve: LINEAR_CURVE },
+        };
+      }
+      if (lower === 'opaque soft round') {
+        return {
+          nib: { hardness: 0, roundness: 100, angleRotation: 0, rotationMode: 'stroke-direction' },
+          line: { size: 31, opacity: 100, flow: 10, spacing: 5, stabilizer: 0 },
+          pressure: { sizePressure: true, sizeMinDiameter: 100, flowMin: 0, curve: LINEAR_CURVE },
+        };
+      }
+      if (lower === 'soft edge round') {
+        return {
+          nib: { hardness: 0, roundness: 100, angleRotation: 0, rotationMode: 'stroke-direction' },
+          line: { size: 150, opacity: 100, flow: 100, spacing: 15, stabilizer: 0 },
+          pressure: { sizePressure: false, sizeMinDiameter: 0, flowMin: 100, curve: LINEAR_CURVE },
+        };
+      }
+      if (lower === 'pressure soft round') {
+        return {
+          nib: { hardness: 0, roundness: 100, angleRotation: 0, rotationMode: 'stroke-direction' },
+          line: { size: 100, opacity: 100, flow: 100, spacing: 15, stabilizer: 0 },
+          pressure: { sizePressure: true, sizeMinDiameter: 0, flowMin: 100, curve: LINEAR_CURVE },
+        };
+      }
+      if (lower === 'soft pressure flow') {
+        return {
+          nib: { hardness: 0, roundness: 100, angleRotation: 0, rotationMode: 'stroke-direction' },
+          line: { size: 13, opacity: 100, flow: 10, spacing: 5, stabilizer: 0 },
+          pressure: { sizePressure: true, sizeMinDiameter: 0, flowMin: 0, curve: LINEAR_CURVE },
+        };
+      }
+      if (lower === 'round tip outline') {
+        return {
+          nib: { hardness: 100, roundness: 100, angleRotation: 0, rotationMode: 'stroke-direction' },
+          line: { size: 20, opacity: 55, flow: 96, spacing: 1, stabilizer: 10 },
+          render: { edgeBlendEnabled: true, edgeBlendMode: 'darken', edgeBlendBrightness: 80, edgeBlendStrength: 100 },
+          pressure: { sizePressure: true, sizeMinDiameter: 0, flowMin: 100, curve: LINEAR_CURVE },
+        };
+      }
+      if (lower === 'skin shadow') {
+        return {
+          nib: { hardness: 0, roundness: 100, angleRotation: 0, rotationMode: 'stroke-direction' },
+          line: { size: 159, opacity: 100, flow: 80, spacing: 25, stabilizer: 0 },
+          render: { colorMixingEnabled: true, colorMixingMix: 10, colorMixingStretch: 100, colorMixingWater: 0, colorMixingBlur: 100, colorMixingBrightnessCorrection: 'soft' },
+          pressure: { sizePressure: true, sizeMinDiameter: 100, flowMin: 0, fingerStrength: 50, curve: LINEAR_CURVE },
+        };
+      }
+      return {};
+    }
+
     case '3d': {
       if (lower === 'cream') {
         return {
-          nib: { nibType: 'cream3d', hardness: 95, roundness: 100, angleRotation: 0, rotationMode: 'stroke-direction' },
-          line: { size: 32, spacing: 6, stabilizer: 0, opacity: 100, flow: 100 },
-          pressure: { sizePressure: true, sizeMinDiameter: 25, curve: LINEAR_CURVE },
+          nib: { nibType: 'cream3d', shapeEnabled: true, antiAliasing: 'high', hardness: 100, roundness: 100, angleRotation: 0, rotationMode: 'none' },
+          line: { size: 100, spacing: 3, stabilizer: 50, opacity: 100, flow: 100 },
+          color: { pressureEnabled: true, pressureSecondaryColor: 100, pressureMin: 100 },
+          pressure: { sizePressure: true, sizeMinDiameter: 30, flowMin: 100, flowSmoothing: true, curve: LINEAR_CURVE },
           properties: { specialStyle: 'cream', engine: 'standard' },
         };
       }
