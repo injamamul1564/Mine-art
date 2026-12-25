@@ -168,12 +168,17 @@ export function CanvasWorkspace({
       if (!layer.visible) continue;
       const src = layerCanvasesRef.current.get(layer.id);
       if (!src) continue;
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, Math.min(1, layer.opacity / 100));
-      ctx.globalCompositeOperation =
-        layer.blendMode === 'normal' ? 'source-over' : layer.blendMode;
-      ctx.drawImage(src, 0, 0);
-      ctx.restore();
+      const needsState = layer.opacity !== 100 || layer.blendMode !== 'normal';
+      if (needsState) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, layer.opacity / 100));
+        ctx.globalCompositeOperation =
+          layer.blendMode === 'normal' ? 'source-over' : layer.blendMode;
+        ctx.drawImage(src, 0, 0);
+        ctx.restore();
+      } else {
+        ctx.drawImage(src, 0, 0);
+      }
     }
   }, [config, layers, layerCanvasesRef]);
 
@@ -454,8 +459,19 @@ export function CanvasWorkspace({
 
     const canvasRect = displayCanvasRef.current?.getBoundingClientRect();
     const events = e.nativeEvent.getCoalescedEvents?.() ?? [e.nativeEvent];
-    for (const ev of events) {
+    let lastX = -Infinity;
+    let lastY = -Infinity;
+    const len = events.length;
+    for (let i = 0; i < len; i++) {
+      const ev = events[i];
       const pt = toCanvasCoords(ev.clientX, ev.clientY, canvasRect);
+      if (i < len - 1) {
+        const dx = pt.x - lastX;
+        const dy = pt.y - lastY;
+        if (dx * dx + dy * dy < 0.25) continue;
+      }
+      lastX = pt.x;
+      lastY = pt.y;
       const pressure = ev.pointerType === 'pen' && ev.pressure > 0 ? ev.pressure : 0.78;
       sessionRef.current.move({
         x: pt.x,

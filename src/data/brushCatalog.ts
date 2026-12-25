@@ -240,56 +240,64 @@ function buildCategoryDefault(categoryId: string, name: string): DeepPartial<Bru
     case '3d': {
       if (lower === 'cream') {
         return {
-          nib: { nibType: 'cream3d', hardness: 95, roundness: 92 },
-          line: { size: 32, spacing: 6, stabilizer: 35, flow: 100 },
+          nib: { nibType: 'cream3d', hardness: 95, roundness: 100, angleRotation: 0, rotationMode: 'stroke-direction' },
+          line: { size: 32, spacing: 6, stabilizer: 0, opacity: 100, flow: 100 },
+          pressure: { sizePressure: true, sizeMinDiameter: 25, curve: LINEAR_CURVE },
           properties: { specialStyle: 'cream', engine: 'standard' },
         };
       }
       if (lower === 'cream shadow') {
         return {
-          nib: { nibType: 'cream3d', hardness: 90, roundness: 90 },
-          line: { size: 34, spacing: 6, stabilizer: 35, flow: 100 },
+          nib: { nibType: 'cream3d', hardness: 60, roundness: 100, angleRotation: 0, rotationMode: 'stroke-direction' },
+          line: { size: 34, spacing: 6, stabilizer: 0, opacity: 100, flow: 100 },
+          pressure: { sizePressure: true, sizeMinDiameter: 25, curve: LINEAR_CURVE },
           properties: { specialStyle: 'cream-shadow', engine: 'standard' },
         };
       }
       if (lower === 'cartoon') {
         return {
-          nib: { nibType: 'twocolor', hardness: 100 },
-          line: { size: 28, spacing: 4, stabilizer: 30 },
+          nib: { nibType: 'twocolor', hardness: 100, roundness: 100, angleRotation: 0, rotationMode: 'stroke-direction' },
+          line: { size: 28, spacing: 4, stabilizer: 0, opacity: 100, flow: 100 },
+          pressure: { sizePressure: true, sizeMinDiameter: 20, curve: LINEAR_CURVE },
           properties: { specialStyle: 'cartoon', engine: 'standard' },
         };
       }
       if (lower === 'banana') {
         return {
-          nib: { nibType: 'cream3d', hardness: 95, roundness: 88 },
-          line: { size: 30, spacing: 5, stabilizer: 30 },
+          nib: { nibType: 'cream3d', hardness: 70, roundness: 100, angleRotation: 0, rotationMode: 'stroke-direction' },
+          line: { size: 30, spacing: 5, stabilizer: 0, opacity: 100, flow: 100 },
+          pressure: { sizePressure: true, sizeMinDiameter: 20, curve: LINEAR_CURVE },
           properties: { specialStyle: 'banana', engine: 'standard' },
         };
       }
       if (lower === 'colored tape') {
         return {
-          nib: { nibType: 'tape', hardness: 100, roundness: 30 },
-          line: { size: 38, spacing: 4, opacity: 88, stabilizer: 40, ribbon: true },
+          nib: { nibType: 'tape', hardness: 100, roundness: 100, angleRotation: 0, rotationMode: 'stroke-direction' },
+          line: { size: 38, spacing: 4, opacity: 100, flow: 100, stabilizer: 0, ribbon: true },
+          pressure: { sizePressure: true, sizeMinDiameter: 20, curve: LINEAR_CURVE },
           properties: { specialStyle: 'tape', engine: 'standard' },
         };
       }
       if (lower === '3d graffiti') {
         return {
-          nib: { nibType: 'cream3d', hardness: 100 },
-          line: { size: 36, spacing: 5, stabilizer: 25 },
+          nib: { nibType: 'cream3d', hardness: 100, roundness: 100, angleRotation: 0, rotationMode: 'stroke-direction' },
+          line: { size: 36, spacing: 5, opacity: 100, flow: 100, stabilizer: 0 },
+          pressure: { sizePressure: true, sizeMinDiameter: 20, curve: LINEAR_CURVE },
           properties: { specialStyle: 'graffiti-3d', engine: 'standard' },
         };
       }
       if (lower === 'building blocks') {
         return {
-          nib: { nibType: 'blocks3d', hardness: 100, roundness: 100 },
-          line: { size: 34, spacing: 38, stabilizer: 15 },
+          nib: { nibType: 'blocks3d', hardness: 100, roundness: 100, angleRotation: 0, rotationMode: 'stroke-direction' },
+          line: { size: 34, spacing: 38, opacity: 100, flow: 100, stabilizer: 0 },
+          pressure: { sizePressure: true, sizeMinDiameter: 20, curve: LINEAR_CURVE },
           properties: { specialStyle: 'blocks', engine: 'standard' },
         };
       }
       return {
-        nib: { nibType: 'balloon', hardness: 80 },
-        line: { size: 38, spacing: 45, opacity: 90, stabilizer: 20 },
+        nib: { nibType: 'balloon', hardness: 65, roundness: 100, angleRotation: 0, rotationMode: 'stroke-direction' },
+        line: { size: 38, spacing: 12, opacity: 82, flow: 100, stabilizer: 0 },
+        pressure: { sizePressure: true, sizeMinDiameter: 20, curve: SOFT_CURVE },
         properties: { specialStyle: 'balloon', engine: 'standard' },
       };
     }

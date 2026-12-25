@@ -9,11 +9,15 @@ interface NewCanvasModalProps {
 }
 
 const PRESETS = [
-  { label: 'Studio 4:3', width: 1200, height: 900 },
-  { label: 'HD Landscape', width: 1600, height: 900 },
-  { label: 'Square', width: 1080, height: 1080 },
-  { label: 'Portrait 3:4', width: 1080, height: 1440 },
-  { label: 'Print Large', width: 2000, height: 1500 },
+  { label: '9:16', width: 1080, height: 1920, subtitle: '1080×1920px' },
+  { label: '3:4', width: 1080, height: 1440, subtitle: '1080×1440px' },
+  { label: '1:1', width: 1080, height: 1080, subtitle: '1080×1080px' },
+  { label: '16:9', width: 1080, height: 607, subtitle: '1080×607px' },
+  { label: '4:3', width: 1080, height: 810, subtitle: '1080×810px' },
+  { label: 'Screen', width: 720, height: 1552, subtitle: '720×1552px' },
+  { label: 'A4', width: 2480, height: 3508, subtitle: '210×297mm' },
+  { label: 'A5', width: 1748, height: 2480, subtitle: '148×210mm' },
+  { label: 'Postcard', width: 1181, height: 1748, subtitle: '100×148mm' },
 ];
 
 const BG_SWATCHES = ['#ffffff', '#f5f0e6', '#d8dbe0', '#23262d', '#0f1115'];
@@ -65,7 +69,7 @@ export function NewCanvasModal({ current, onCreate, onClose }: NewCanvasModalPro
                 >
                   <span className="text-xs font-medium">{p.label}</span>
                   <span className="font-mono text-[10px] tabular-nums opacity-70">
-                    {p.width}×{p.height}
+                    {p.subtitle}
                   </span>
                 </button>
               );
