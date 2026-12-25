@@ -1,0 +1,1804 @@
+BRUSH CATEGORIES, BRUSHES AND SETTINGS
+
+==================================================
+CATEGORY: Round Tip (圆头)
+==================================================
+1. Pressure Hard Round (压感硬圆)
+2. Hard Round (硬圆)
+3. Opaque Hard Round_1 (不透明硬圆_1)
+4. Hard Pressure Flow (硬压感流量)
+5. Opaque Soft Round (不透明软圆)
+6. Soft Edge Round (软边圆)
+7. Pressure Soft Round (压感软圆)
+8. Soft Pressure Flow (软压感流量)
+9. Round Tip Outline (圆头描边)
+10. Skin Shadow (skin shadow)
+11. Medium Blend (中等混色)
+
+==================================================
+CATEGORY: 3D (3D)
+==================================================
+1. Cream (奶油)
+2. Cream Shadow (奶油投影)
+3. Cartoon (卡通)
+4. Banana (香蕉)
+5. Colored Tape (彩色胶条)
+6. 3D Graffiti (立体涂鸦)
+7. Building Blocks (积木)
+8. Transparent Balloon (透明气球)
+
+==================================================
+CATEGORY: General Brushes (常规画笔)
+==================================================
+1. Hard Eraser (硬橡皮)
+2. Soft Eraser (软橡皮)
+3. Pixel Eraser (像素橡皮)
+4. Pencil (铅笔)
+5. Soft Edge Pen (柔边笔)
+6. Ballpoint Pen (圆珠笔)
+7. Airbrush Pen (喷笔)
+8. Marker (马克笔)
+9. Watercolor Pen (水彩笔)
+10. Wax Crayon (蜡笔)
+11. Charcoal Pen (碳笔)
+12. Bristle Brush (毛刷)
+13. Pixel Pen (像素笔)
+14. Pen (钢笔)
+15. Chalk (粉笔)
+16. Hollow Pen (中空笔)
+17. Binary Pen (二值笔)
+
+==================================================
+CATEGORY: Line Art Brushes (勾线画笔)
+==================================================
+1. Traditional Pencil (传统铅笔)
+2. Rough Pencil (粗糙铅笔)
+3. Charcoal Pencil (碳铅笔)
+4. 2B Pencil (2B铅笔)
+5. Art Pen (美术笔)
+6. Sign Pen (记号笔)
+7. Technical Pen (针管笔)
+8. Felt Brush Pen (毡毛笔)
+9. Handwriting Pen (手写笔)
+10. Cork Stick (软木条)
+11. Ink Outline (勾墨)
+12. Ancient Trace (古迹)
+13. Lotus Branch (荷枝)
+
+==================================================
+CATEGORY: Art Brushes (艺术画笔)
+==================================================
+1. Silk Gauze (丝纱)
+2. Roller (滚轴)
+3. Gel Pen (中性笔)
+4. Plaster (泥灰)
+5. Charcoal (木炭)
+6. Crushed Stone (碎石)
+7. Burnt Carbon (焦碳)
+8. Ruined Lime (破败石灰)
+9. Charcoal Block (木炭块)
+10. Rendering (渲染)
+11. Wasteland (废土)
+12. Scatter Cloth (散布)
+13. Burnt Charcoal (烧焦木炭)
+14. Gravel (沙砾)
+15. Wood Shavings (木屑)
+16. Soft Paper (软纸)
+
+==================================================
+CATEGORY: Painting Textures (绘画肌理)
+==================================================
+1. Hard Wax Crayon (硬蜡笔)
+2. Ink (油墨)
+3. Soft Wax Crayon (软蜡笔)
+4. Burlap (粗麻)
+5. Dry Brush (干刷)
+6. Graphite (石墨)
+7. Scribble Canvas (潦草帆布)
+8. Corrugated Paper (瓦楞纸)
+9. Woven Fabric Print (织布印染)
+10. Dry Gouache (干水粉)
+11. Soap (肥皂)
+12. Breadcrumbs (面包屑)
+13. Sponge (海绵)
+
+==================================================
+CATEGORY: Airbrush (喷枪)
+==================================================
+1. Graffiti Spray (涂鸦喷枪)
+2. Fine Particles (细小颗粒)
+3. Medium Particles (中等颗粒)
+4. Large Particles (大颗粒)
+5. Splatter (飞溅)
+6. White Snow (白雪)
+7. Sand Salt (沙盐)
+
+==================================================
+CATEGORY: Material Elements (材质元素)
+==================================================
+1. Skin (皮肤)
+2. Wood Plank (木板)
+3. Leather (皮革)
+4. Bronze (青铜)
+5. Cracks (龟裂)
+6. Stone Wall (石头墙)
+7. Rock Wall (岩石壁)
+8. Tire Tracks (车辙印)
+9. Wire Mesh (铁丝网)
+10. Purple Leaf Plum (紫叶李)
+11. Wood Chips (碎木片)
+12. Flowers (花朵)
+
+==================================================
+CATEGORY: Light Effects (光效)
+==================================================
+1. Single Line Neon (单线霓虹)
+2. Double Line Neon (双线霓虹)
+3. Light Strip (灯带)
+4. Halo (光晕)
+5. Colored Lights (彩灯)
+
+==================================================
+CATEGORY: Watercolor (水彩) - first set
+==================================================
+1. Masking White (留白)
+2. Wet Dye (湿染)
+3. Line (线)
+4. Light Dye (轻染)
+5. Cherry (樱桃)
+6. Fanyi (泛沂)
+7. Water Sand (水砂)
+8. Journal (手账)
+9. Floating Color (浮色)
+10. Watercolor Paper (水彩纸)
+11. Xuan Paper (宣纸)
+
+==================================================
+CATEGORY: Ink Wash (水墨) - first set
+==================================================
+1. Withered (枯槁)
+2. Pond Charm (池韵)
+3. Wood Face (木颜)
+4. Lotus Beginning (莲初)
+5. Velvet Ink (绒墨)
+6. Jinse (锦瑟)
+7. Cluster Snow (丛雪)
+8. Dry Luster (干泽)
+9. Zhi White (芷白)
+10. Deep Shadow (影深)
+11. Misty Rain (烟雨)
+12. Water Shade (水荫)
+13. Xuan Moist (宣润)
+14. Cloud Fall (云坠)
+15. Ink Dots (墨点)
+16. Mist Void (雾虚)
+
+==================================================
+CATEGORY: Oil Painting (油画) - first set
+==================================================
+1. Row Brush (排刷)
+2. Hard Nylon (硬尼龙)
+3. Palette Knife (铲刀)
+4. Turpentine (松油)
+5. Bristle (鬃毛)
+6. Dry Oil Cloth (干燥油布)
+
+==================================================
+CATEGORY: Line Work (勾线)
+==================================================
+1. Hard Pen_1 (硬笔_1)
+2. Hard Pen (硬笔)
+3. Binary Pen (二值笔)
+4. Perch Round (栖圆)
+5. Sticky Shadow (粘影)
+6. Hidden River (隐川)
+7. Dancing Line (舞线)
+8. Ink Out (出墨)
+9. Finger Pen (指笔)
+10. Hollow Ball (空心球)
+11. Pen (钢笔)
+12. Fei White (非白)
+13. Unnamed (未名)
+14. Withered Line (枯线)
+15. Ink Island (墨屿)
+16. Far Mist (远弥)
+17. Faint Ember (微烬)
+18. Wide Phrase (宽辞)
+19. Rattan (藤条)
+20. Pixel Pen (像素笔)
+
+==================================================
+CATEGORY: Pencil (铅笔)
+==================================================
+1. HB Pencil (HB铅笔)
+2. Art Pencil (艺术铅笔)
+3. Pencil Lead (铅芯)
+4. Maple Trace (枫迹)
+5. Clumsy Wood (拙木)
+6. Oil Can (油罐)
+7. Simple Light (简淡)
+8. Straight Lead (直铅)
+9. Ink Core (墨核)
+10. Clean Draw (清绘)
+11. Grayscale (灰度)
+12. Side Edge (侧锋)
+13. Broken Lines (碎线)
+14. Hatching (排线)
+
+==================================================
+CATEGORY: Manga (漫画)
+==================================================
+1. Round Line (圆线)
+2. No. 3 (3号)
+3. No. 5 (5号)
+4. Copper Nib (铜尖)
+5. Glaze Blue (釉青)
+6. Double Line (双线)
+7. Triangle (三角)
+8. Feather Fine (羽纤)
+9. Pencil Star (铅星)
+10. Polka Dots (波点)
+11. Star Dots (星点)
+12. Gray Screen (灰网)
+13. Wave Grid (波浪网格)
+
+==================================================
+CATEGORY: Particles (颗粒)
+==================================================
+1. Spray Paint_1 (喷漆_1)
+2. Spray Paint (喷漆)
+3. Ultra Fine (极细)
+4. Small Particles (小颗粒)
+5. Coarse Grain (粗粒)
+6. Mixed Color Particles (杂色颗粒)
+7. Sparse Particles (稀疏颗粒)
+8. Mixed Color Medium Particles (杂色中颗粒)
+9. Rough Particles (粗糙颗粒)
+10. Mottled Color Grains (斑驳彩粒)
+11. Dry Particles (干燥颗粒)
+12. Sediment Particles (沉积颗粒)
+13. Broken Particles_1 (破碎颗粒_1)
+14. Broken Particles (破碎颗粒)
+
+==================================================
+CATEGORY: Watercolor (水彩) - second set
+==================================================
+1. Leaf Veins (叶脉)
+2. Scrape Marks (挫痕)
+3. Floating Light (浮光)
+4. Pale Powder (淡粉)
+5. Paper Blue (纸青)
+6. Wash Color (洗色)
+7. Sinking Color (沉色)
+8. Moss Marks (苔痕)
+9. Condensed Color (凝色)
+10. Water Orchid (汀兰)
+11. Soft Gray (柔灰)
+12. Dry Dye (干染)
+13. Two Color Bloom (双色晕染)
+14. Soaking (浸渍)
+15. Sparse Splash (稀疏喷溅)
+16. Splash (喷溅)
+
+==================================================
+CATEGORY: Ink Wash (水墨) - second set
+==================================================
+1. cool (cool)
+2. Xuan Ink (宣墨)
+3. Green Xuan (青宣)
+4. Dipped Water (沾水)
+5. Sinking Order (沉序)
+6. Sinking Inkstone (沉砚)
+7. Pale Astringent (苍涩)
+8. Pores (孔隙)
+9. Vast (苍茫)
+10. Charred Tip (焦锋)
+11. Charred Grain (焦粒)
+12. Autumn Flight (秋飞)
+13. Brush Shadow (笔影)
+14. Dry Ink (干墨)
+15. Grain Dye (颗粒染色)
+16. Clear Water (清水)
+17. Dry Ink Marks (干燥墨迹)
+18. Soak White_1 (浸白_1)
+19. Soak White (浸白)
+20. Water Mixed Ink Drop (掺水滴墨)
+21. Frost Brush (霜豪)
+
+==================================================
+CATEGORY: Impasto (厚涂)
+==================================================
+1. Vertical Solid Edge (竖实边)
+2. Translucent Round Tip (半透明圆头)
+3. Soft Hard Edge (软硬边)
+4. Ellipse (椭圆)
+5. Soft Blend (软混色)
+6. Geometric Blend (几何混色)
+7. Withered Stone (枯石)
+8. Ribbon Texture (丝带肌理)
+9. Debris (碎屑)
+10. Loose (疏松)
+11. Weave (编织)
+12. Iron Ink (铁墨)
+13. Crystal (结晶)
+14. Dark Brown (深褐)
+15. Ellipse Information (椭圆信息量)
+16. Short Lines (短线)
+17. Mixed Color (杂色)
+18. Messy Fluff (乱絮)
+19. Charred Brush (焦刷)
+20. Hair Strands (发丝)
+
+==================================================
+CATEGORY: Impression (印象)
+==================================================
+1. Sand Tea (砂茶)
+2. Light Texture (轻理)
+3. Cotton Tough (棉韧)
+4. Star Luster (星泽)
+5. Fine Grain (纤纹)
+6. Rock Vein (岩脉)
+7. Rustic (古朴)
+8. Crystal Marks (晶痕)
+9. Night Glow (夜光)
+10. Vines (藤蔓)
+11. Light Rub (轻擦)
+12. Crust (结皮)
+13. Sinking Glaze (沉釉)
+14. Clumsy Charm (拙趣)
+15. Oil Moist (油润)
+16. Cloud Fluff (云絮)
+17. Stagnant (凝滞)
+18. Soft Core (软芯)
+
+==================================================
+CATEGORY: Charcoal (炭笔)
+==================================================
+1. Soft Charcoal (软碳)
+2. Faint Outline (虚廓)
+3. Dark Gravel (暗砾)
+4. Willow Charcoal (柳条)
+5. Charcoal Block (碳块)
+6. Thick Ember (浓烬)
+7. Smoke Marks (烟痕)
+8. Half Gray Tone (半灰调)
+
+==================================================
+CATEGORY: Marker (马克)
+==================================================
+1. Round Marker (圆形马克)
+2. Standard Marker (普通马克笔)
+3. Dissolving Tide (溶汐)
+4. Saturated (饱和)
+5. Soaked (浸透)
+6. Color Reveal (显色)
+7. Flat Fill (平涂)
+8. Wide Tip Marker (宽头马克)
+9. Acrylic (丙烯)
+10. Wood Pulp (木浆)
+
+==================================================
+CATEGORY: Chalk (粉笔)
+==================================================
+1. Chalk Tip (粉尖)
+2. Falling Dust (落屑)
+3. Moon Drop (月滴)
+4. Chalk Sand (粉沙)
+5. Snow Spirit (雪魄)
+6. Chalk Hatching (粉排线)
+7. Ghosting (重影)
+8. Scrape (刮蹭)
+9. Light Smear (轻涂)
+
+==================================================
+CATEGORY: Oil Painting (油画) - second set
+==================================================
+1. Sketch Line (起稿线)
+2. Ink Roller (油墨滚轮)
+3. Expired Paint (过期颜料)
+4. Linen (亚麻)
+5. Interwoven (交织)
+6. Bristle Brush (毛刷)
+7. Thin Oil (稀油)
+8. Transparent (清透)
+9. Dry Marks (燥痕)
+10. Stacking (堆叠)
+11. Heavy Color (重彩)
+
+==================================================
+CATEGORY: Outline (描边)
+==================================================
+1. Hollow Pen (中空笔)
+2. Pressure Hollow (压力空心)
+3. Shaky Hollow (空心抖动)
+4. Round Hollow (圆空心)
+5. Two Color Round Tip (双色圆头)
+6. Two Color Thick Outline (双色粗轮廓)
+7. Two Color Square Tip (双色方头)
+8. Two Color Speckle (双色斑点)
+9. Hollow Cartoon (空心卡通)
+10. Pixel Outline (像素轮廓)
+11. Hollow Sand (空心沙粒)
+
+
+##################################################
+BRUSH SETTINGS
+##################################################
+Settings are available for three brushes only.
+All other brushes: settings not available.
+
+--------------------------------------------------
+BRUSH: Hard Pressure Flow (硬压感流量)
+CATEGORY: Round Tip (圆头)
+Source: built-in
+--------------------------------------------------
+
+[TAB: Nib (笔尖)]
+Shape: Off
+Shape - Invert: (inactive)
+Shape - Color: (inactive)
+Shape RGB affects opacity: (inactive)
+Anti-aliasing: None
+Random horizontal flip: Off
+Random vertical flip: Off
+Nib: Round stroke
+Hardness: 100%
+Roundness direction: Vertical
+Roundness: 100%
+Angle - Rotation: 0 deg
+Angle - Rotation random: 0 deg
+Rotation mode: Stroke direction
+Hollow - Hollowness: 0
+Hollow - Hollow opacity: 100%
+Hollow - Hollow opacity independent: On
+
+[TAB: Line (线条)]
+Brush size: 9
+Opacity: 100%
+Flow: 20%
+Spacing: 2%
+Ribbon: Off
+Size random: 0%
+Flow random: 0%
+Spacing random: 0%
+Stabilizer (Smoothing): 20%
+Scatter: Off
+Scatter amount: 0%
+Scatter two-axis: Off
+Scatter count: 1
+Scatter count random: 0%
+Taper: Off
+Taper size strength: 100%
+Taper opacity strength: 100%
+
+[TAB: Texture (纹理)]
+Texture: Off
+Texture - Color: (inactive)
+Texture - Random offset: (inactive)
+Texture - Invert pattern: (inactive)
+Texture per nib: On
+Nib center sampling: Off
+Random offset mode: Random per nib
+Scale: 100%
+Brightness: 0
+Contrast: 100
+Depth: 100%
+Depth jitter: 0%
+Blend mode: Multiply
+
+[TAB: Render (渲染)]
+Brush blend - Blend mode: Normal
+Brush blend - Strong blend: Off
+Brush blend - Amount: 1
+Edge blend: Off
+Edge blend - Blend mode: Darken
+Edge blend - Brightness: 100%
+Edge blend - Strength: 100%
+Wet edge: Off
+Wet edge - Strength: 100%
+Wet edge - Depth: 100%
+Color mixing: Off
+Color mixing - Mix: 100%
+Color mixing - Color stretch: 50%
+Color mixing - Water amount: 0%
+Color mixing - Blur: 0
+Color mixing - Brightness correction: None
+
+[TAB: Color (颜色)]
+Color dynamics: Off
+Color dynamics - Hue: 0%
+Color dynamics - Saturation: 0%
+Color dynamics - Brightness: 0%
+Color dynamics - Secondary color: 0%
+Color dynamics - Apply per nib: On
+Color pressure: Off
+Color pressure - Hue: 0%
+Color pressure - Saturation: 0%
+Color pressure - Brightness: 0%
+Color pressure - Secondary color: 0%
+Color pressure - Minimum pressure: 0
+Shape secondary color: Off
+
+[TAB: Pressure (压力)]
+Pressure curve: Linear (straight diagonal)
+Size pressure: On
+Size pressure - Specify method: Percentage
+Size pressure - Minimum diameter: 0%
+Size pressure - Pressure influence: 100%
+Flow pressure - Minimum: 0%
+Flow pressure - Pressure influence: 100%
+Flow smoothing: Off
+Transfer: On
+Transfer - Minimum opacity: 0%
+Tilt: Off
+Tilt - Angle: 90 deg
+Tilt - Opacity: 0%
+Tilt - Gradient: 0%
+Tilt - Spread: 0%
+Tilt - Tilt size: 0%
+Finger pressure - Strength: 100%
+Finger pressure - Fade in/out: On
+Speed simulates brush pressure: Off
+
+[TAB: Properties (属性)]
+Brush engine: Legacy (before Ver 3.0.0)
+Cursor style - Drawing: Hidden
+Cursor style - Hover: Hidden
+Brush max size: 100%
+
+[TAB: About (关于)]
+Brush name: Hard Pressure Flow
+
+Material source: Built-in app material
+Cloud sync: Off
+
+
+--------------------------------------------------
+BRUSH: Pressure Hard Round (压感硬圆)
+CATEGORY: Round Tip (圆头)
+Source: built-in
+--------------------------------------------------
+
+[TAB: Nib (笔尖)]
+Shape: Off
+Shape - Invert: (inactive)
+Shape - Color: (inactive)
+Shape RGB affects opacity: (inactive)
+Anti-aliasing: None
+Random horizontal flip: Off
+Random vertical flip: Off
+Nib: Round stroke
+Hardness: 100%
+Roundness direction: Vertical
+Roundness: 100%
+Angle - Rotation: 0 deg
+Angle - Rotation random: 0 deg
+Rotation mode: Stroke direction
+Hollow - Hollowness: 0
+Hollow - Hollow opacity: 100%
+Hollow - Hollow opacity independent: On
+
+[TAB: Line (线条)]
+Brush size: 11
+Opacity: 100%
+Flow: 100%
+Spacing: 1%
+Ribbon: Off
+Size random: 0%
+Flow random: 0%
+Spacing random: 0%
+Stabilizer (Smoothing): 20%
+Scatter: Off
+Scatter amount: 0%
+Scatter two-axis: Off
+Scatter count: 1
+Scatter count random: 0%
+Taper: Off
+Taper size strength: 100%
+Taper opacity strength: 100%
+
+[TAB: Texture (纹理)]
+Texture: Off
+Texture - Color: (inactive)
+Texture - Random offset: (inactive)
+Texture - Invert pattern: (inactive)
+Texture per nib: On
+Nib center sampling: Off
+Random offset mode: Random per nib
+Scale: 100%
+Brightness: 0
+Contrast: 100
+Depth: 100%
+Depth jitter: 0%
+Blend mode: Multiply
+
+[TAB: Render (渲染)]
+Brush blend - Blend mode: Normal
+Brush blend - Strong blend: Off
+Brush blend - Amount: 1
+Edge blend: Off
+Edge blend - Blend mode: Darken
+Edge blend - Brightness: 100%
+Edge blend - Strength: 100%
+Wet edge: Off
+Wet edge - Strength: 100%
+Wet edge - Depth: 100%
+Color mixing: Off
+Color mixing - Mix: 100%
+Color mixing - Color stretch: 50%
+Color mixing - Water amount: 0%
+Color mixing - Blur: 0
+Color mixing - Brightness correction: None
+
+[TAB: Color (颜色)]
+Color dynamics: Off
+Color dynamics - Hue: 0%
+Color dynamics - Saturation: 0%
+Color dynamics - Brightness: 0%
+Color dynamics - Secondary color: 0%
+Color dynamics - Apply per nib: On
+Color pressure: Off
+Color pressure - Hue: 0%
+Color pressure - Saturation: 0%
+Color pressure - Brightness: 0%
+Color pressure - Secondary color: 0%
+Color pressure - Minimum pressure: 0
+Shape secondary color: Off
+
+[TAB: Pressure (压力)]
+Pressure curve: Linear (straight diagonal)
+Size pressure: On
+Size pressure - Specify method: Percentage
+Size pressure - Minimum diameter: 0%
+Size pressure - Pressure influence: 100%
+Flow pressure - Minimum: 100%
+Flow pressure - Pressure influence: 100%
+Flow smoothing: Off
+Transfer: Off
+Transfer - Minimum opacity: 13%
+Tilt: Off
+Tilt - Angle: 90 deg
+Tilt - Opacity: 0%
+Tilt - Gradient: 0%
+Tilt - Spread: 0%
+Tilt - Tilt size: 0%
+Finger pressure - Strength: 100%
+Finger pressure - Fade in/out: On
+Speed simulates brush pressure: Off
+
+[TAB: Properties (属性)]
+Brush engine: Legacy (before Ver 3.0.0)
+Cursor style - Drawing: Hidden
+Cursor style - Hover: Hidden
+Brush max size: 100%
+
+[TAB: About (关于)]
+Brush name: Pressure Hard Round
+Material source: Built-in app material
+Cloud sync: Off
+
+--------------------------------------------------
+BRUSH: Hard Round (硬圆)
+CATEGORY: Round Tip (圆头)
+Source: built-in
+--------------------------------------------------
+
+[TAB: Nib (笔尖)]
+Shape: Off
+Shape - Invert: (inactive)
+Shape - Color: (inactive)
+Shape RGB affects opacity: (inactive)
+Anti-aliasing: None
+Random horizontal flip: Off
+Random vertical flip: Off
+Nib: Round stroke
+Hardness: 100%
+Roundness direction: Vertical
+Roundness: 100%
+Angle - Rotation: 0 deg
+Angle - Rotation random: 0 deg
+Rotation mode: Stroke direction
+Hollow - Hollowness: 0
+Hollow - Hollow opacity: 100%
+Hollow - Hollow opacity independent: On
+
+[TAB: Line (线条)]
+Brush size: 30
+Opacity: 100%
+Flow: 100%
+Spacing: 1%
+Ribbon: Off
+Size random: 0%
+Flow random: 0%
+Spacing random: 0%
+Stabilizer (Smoothing): 20%
+Scatter: Off
+Scatter amount: 0%
+Scatter two-axis: Off
+Scatter count: 1
+Scatter count random: 0%
+Taper: Off
+Taper size strength: 100%
+Taper opacity strength: 100%
+
+[TAB: Texture (纹理)]
+Texture: Off
+Texture - Color: (inactive)
+Texture - Random offset: (inactive)
+Texture - Invert pattern: (inactive)
+Texture per nib: On
+Nib center sampling: Off
+Random offset mode: Random per nib
+Scale: 100%
+Brightness: 0
+Contrast: 100
+Depth: 100%
+Depth jitter: 0%
+Blend mode: Multiply
+
+[TAB: Render (渲染)]
+Brush blend - Blend mode: Normal
+Brush blend - Strong blend: Off
+Brush blend - Amount: 1
+Edge blend: Off
+Edge blend - Blend mode: Darken
+Edge blend - Brightness: 100%
+Edge blend - Strength: 100%
+Wet edge: Off
+Wet edge - Strength: 100%
+Wet edge - Depth: 100%
+Color mixing: Off
+Color mixing - Mix: 100%
+Color mixing - Color stretch: 50%
+Color mixing - Water amount: 0%
+Color mixing - Blur: 0
+Color mixing - Brightness correction: None
+
+[TAB: Color (颜色)]
+Color dynamics: Off
+Color dynamics - Hue: 0%
+Color dynamics - Saturation: 0%
+Color dynamics - Brightness: 0%
+Color dynamics - Secondary color: 0%
+Color dynamics - Apply per nib: On
+Color pressure: Off
+Color pressure - Hue: 0%
+Color pressure - Saturation: 0%
+Color pressure - Brightness: 0%
+Color pressure - Secondary color: 0%
+Color pressure - Minimum pressure: 0
+Shape secondary color: Off
+
+[TAB: Pressure (压力)]
+Pressure curve: Linear (straight diagonal)
+Size pressure: Off
+Size pressure - Specify method: Percentage
+Size pressure - Minimum diameter: 0%
+Size pressure - Pressure influence: 100%
+Flow pressure - Minimum: 100%
+Flow pressure - Pressure influence: 100%
+Flow smoothing: Off
+Transfer: Off
+Transfer - Minimum opacity: 13%
+Tilt: Off
+Tilt - Angle: 90 deg
+Tilt - Opacity: 0%
+Tilt - Gradient: 0%
+Tilt - Spread: 0%
+Tilt - Tilt size: 0%
+Finger pressure - Strength: 100%
+Finger pressure - Fade in/out: On
+Speed simulates brush pressure: Off
+
+[TAB: Properties (属性)]
+Brush engine: Legacy (before Ver 3.0.0)
+Cursor style - Drawing: Hidden
+Cursor style - Hover: Hidden
+Brush max size: 100%
+
+[TAB: About (关于)]
+Brush name: Hard Round
+Material source: Built-in app material
+Cloud sync: Off
+
+
+##################################################
+ESTIMATED SETTINGS - NOT READ FROM THE APP
+Category: Round Tip (圆头)
+Guessed from brush names and preview strokes only.
+~ means the value is an estimate and may be wrong.
+unknown means there is no basis for an estimate.
+Every other value is copied from the three known Round Tip brushes above, which all share it.
+##################################################
+
+--------------------------------------------------
+BRUSH: Opaque Soft Round (不透明软圆)
+CATEGORY: Round Tip (圆头)
+Source: built-in
+--------------------------------------------------
+
+[TAB: Nib (笔尖)]
+Shape: Off
+Shape - Invert: (inactive)
+Shape - Color: (inactive)
+Shape RGB affects opacity: (inactive)
+Anti-aliasing: None
+Random horizontal flip: Off
+Random vertical flip: Off
+Nib: Round stroke
+Hardness: ~30%
+Roundness direction: Vertical
+Roundness: 100%
+Angle - Rotation: 0 deg
+Angle - Rotation random: 0 deg
+Rotation mode: Stroke direction
+Hollow - Hollowness: 0
+Hollow - Hollow opacity: 100%
+Hollow - Hollow opacity independent: On
+
+[TAB: Line (线条)]
+Brush size: unknown
+Opacity: 100%
+Flow: ~100%
+Spacing: ~2%
+Ribbon: Off
+Size random: 0%
+Flow random: 0%
+Spacing random: 0%
+Stabilizer (Smoothing): 20%
+Scatter: Off
+Scatter amount: 0%
+Scatter two-axis: Off
+Scatter count: 1
+Scatter count random: 0%
+Taper: Off
+Taper size strength: 100%
+Taper opacity strength: 100%
+
+[TAB: Texture (纹理)]
+Texture: Off
+Texture - Color: (inactive)
+Texture - Random offset: (inactive)
+Texture - Invert pattern: (inactive)
+Texture per nib: On
+Nib center sampling: Off
+Random offset mode: Random per nib
+Scale: 100%
+Brightness: 0
+Contrast: 100
+Depth: 100%
+Depth jitter: 0%
+Blend mode: Multiply
+
+[TAB: Render (渲染)]
+Brush blend - Blend mode: Normal
+Brush blend - Strong blend: Off
+Brush blend - Amount: 1
+Edge blend: Off
+Edge blend - Blend mode: Darken
+Edge blend - Brightness: 100%
+Edge blend - Strength: 100%
+Wet edge: Off
+Wet edge - Strength: 100%
+Wet edge - Depth: 100%
+Color mixing: Off
+Color mixing - Mix: 100%
+Color mixing - Color stretch: 50%
+Color mixing - Water amount: 0%
+Color mixing - Blur: 0
+Color mixing - Brightness correction: None
+
+[TAB: Color (颜色)]
+Color dynamics: Off
+Color dynamics - Hue: 0%
+Color dynamics - Saturation: 0%
+Color dynamics - Brightness: 0%
+Color dynamics - Secondary color: 0%
+Color dynamics - Apply per nib: On
+Color pressure: Off
+Color pressure - Hue: 0%
+Color pressure - Saturation: 0%
+Color pressure - Brightness: 0%
+Color pressure - Secondary color: 0%
+Color pressure - Minimum pressure: 0
+Shape secondary color: Off
+
+[TAB: Pressure (压力)]
+Pressure curve: Linear (straight diagonal)
+Size pressure: ~On
+Size pressure - Specify method: Percentage
+Size pressure - Minimum diameter: 0%
+Size pressure - Pressure influence: 100%
+Flow pressure - Minimum: ~100%
+Flow pressure - Pressure influence: 100%
+Flow smoothing: Off
+Transfer: ~Off
+Transfer - Minimum opacity: ~13%
+Tilt: Off
+Tilt - Angle: 90 deg
+Tilt - Opacity: 0%
+Tilt - Gradient: 0%
+Tilt - Spread: 0%
+Tilt - Tilt size: 0%
+Finger pressure - Strength: 100%
+Finger pressure - Fade in/out: On
+Speed simulates brush pressure: Off
+
+[TAB: Properties (属性)]
+Brush engine: Legacy (before Ver 3.0.0)
+Cursor style - Drawing: Hidden
+Cursor style - Hover: Hidden
+Brush max size: 100%
+
+[TAB: About (关于)]
+Brush name: Opaque Soft Round
+Material source: Built-in app material
+Cloud sync: Off
+
+--------------------------------------------------
+BRUSH: Soft Edge Round (软边圆)
+CATEGORY: Round Tip (圆头)
+Source: built-in
+--------------------------------------------------
+
+[TAB: Nib (笔尖)]
+Shape: Off
+Shape - Invert: (inactive)
+Shape - Color: (inactive)
+Shape RGB affects opacity: (inactive)
+Anti-aliasing: None
+Random horizontal flip: Off
+Random vertical flip: Off
+Nib: Round stroke
+Hardness: ~50%
+Roundness direction: Vertical
+Roundness: 100%
+Angle - Rotation: 0 deg
+Angle - Rotation random: 0 deg
+Rotation mode: Stroke direction
+Hollow - Hollowness: 0
+Hollow - Hollow opacity: 100%
+Hollow - Hollow opacity independent: On
+
+[TAB: Line (线条)]
+Brush size: unknown
+Opacity: 100%
+Flow: ~100%
+Spacing: ~2%
+Ribbon: Off
+Size random: 0%
+Flow random: 0%
+Spacing random: 0%
+Stabilizer (Smoothing): 20%
+Scatter: Off
+Scatter amount: 0%
+Scatter two-axis: Off
+Scatter count: 1
+Scatter count random: 0%
+Taper: Off
+Taper size strength: 100%
+Taper opacity strength: 100%
+
+[TAB: Texture (纹理)]
+Texture: Off
+Texture - Color: (inactive)
+Texture - Random offset: (inactive)
+Texture - Invert pattern: (inactive)
+Texture per nib: On
+Nib center sampling: Off
+Random offset mode: Random per nib
+Scale: 100%
+Brightness: 0
+Contrast: 100
+Depth: 100%
+Depth jitter: 0%
+Blend mode: Multiply
+
+[TAB: Render (渲染)]
+Brush blend - Blend mode: Normal
+Brush blend - Strong blend: Off
+Brush blend - Amount: 1
+Edge blend: Off
+Edge blend - Blend mode: Darken
+Edge blend - Brightness: 100%
+Edge blend - Strength: 100%
+Wet edge: Off
+Wet edge - Strength: 100%
+Wet edge - Depth: 100%
+Color mixing: Off
+Color mixing - Mix: 100%
+Color mixing - Color stretch: 50%
+Color mixing - Water amount: 0%
+Color mixing - Blur: 0
+Color mixing - Brightness correction: None
+
+[TAB: Color (颜色)]
+Color dynamics: Off
+Color dynamics - Hue: 0%
+Color dynamics - Saturation: 0%
+Color dynamics - Brightness: 0%
+Color dynamics - Secondary color: 0%
+Color dynamics - Apply per nib: On
+Color pressure: Off
+Color pressure - Hue: 0%
+Color pressure - Saturation: 0%
+Color pressure - Brightness: 0%
+Color pressure - Secondary color: 0%
+Color pressure - Minimum pressure: 0
+Shape secondary color: Off
+
+[TAB: Pressure (压力)]
+Pressure curve: Linear (straight diagonal)
+Size pressure: ~Off
+Size pressure - Specify method: Percentage
+Size pressure - Minimum diameter: 0%
+Size pressure - Pressure influence: 100%
+Flow pressure - Minimum: ~100%
+Flow pressure - Pressure influence: 100%
+Flow smoothing: Off
+Transfer: ~Off
+Transfer - Minimum opacity: ~13%
+Tilt: Off
+Tilt - Angle: 90 deg
+Tilt - Opacity: 0%
+Tilt - Gradient: 0%
+Tilt - Spread: 0%
+Tilt - Tilt size: 0%
+Finger pressure - Strength: 100%
+Finger pressure - Fade in/out: On
+Speed simulates brush pressure: Off
+
+[TAB: Properties (属性)]
+Brush engine: Legacy (before Ver 3.0.0)
+Cursor style - Drawing: Hidden
+Cursor style - Hover: Hidden
+Brush max size: 100%
+
+[TAB: About (关于)]
+Brush name: Soft Edge Round
+Material source: Built-in app material
+Cloud sync: Off
+
+--------------------------------------------------
+BRUSH: Pressure Soft Round (压感软圆)
+CATEGORY: Round Tip (圆头)
+Source: built-in
+--------------------------------------------------
+
+[TAB: Nib (笔尖)]
+Shape: Off
+Shape - Invert: (inactive)
+Shape - Color: (inactive)
+Shape RGB affects opacity: (inactive)
+Anti-aliasing: None
+Random horizontal flip: Off
+Random vertical flip: Off
+Nib: Round stroke
+Hardness: ~30%
+Roundness direction: Vertical
+Roundness: 100%
+Angle - Rotation: 0 deg
+Angle - Rotation random: 0 deg
+Rotation mode: Stroke direction
+Hollow - Hollowness: 0
+Hollow - Hollow opacity: 100%
+Hollow - Hollow opacity independent: On
+
+[TAB: Line (线条)]
+Brush size: unknown
+Opacity: 100%
+Flow: ~100%
+Spacing: ~2%
+Ribbon: Off
+Size random: 0%
+Flow random: 0%
+Spacing random: 0%
+Stabilizer (Smoothing): 20%
+Scatter: Off
+Scatter amount: 0%
+Scatter two-axis: Off
+Scatter count: 1
+Scatter count random: 0%
+Taper: Off
+Taper size strength: 100%
+Taper opacity strength: 100%
+
+[TAB: Texture (纹理)]
+Texture: Off
+Texture - Color: (inactive)
+Texture - Random offset: (inactive)
+Texture - Invert pattern: (inactive)
+Texture per nib: On
+Nib center sampling: Off
+Random offset mode: Random per nib
+Scale: 100%
+Brightness: 0
+Contrast: 100
+Depth: 100%
+Depth jitter: 0%
+Blend mode: Multiply
+
+[TAB: Render (渲染)]
+Brush blend - Blend mode: Normal
+Brush blend - Strong blend: Off
+Brush blend - Amount: 1
+Edge blend: Off
+Edge blend - Blend mode: Darken
+Edge blend - Brightness: 100%
+Edge blend - Strength: 100%
+Wet edge: Off
+Wet edge - Strength: 100%
+Wet edge - Depth: 100%
+Color mixing: Off
+Color mixing - Mix: 100%
+Color mixing - Color stretch: 50%
+Color mixing - Water amount: 0%
+Color mixing - Blur: 0
+Color mixing - Brightness correction: None
+
+[TAB: Color (颜色)]
+Color dynamics: Off
+Color dynamics - Hue: 0%
+Color dynamics - Saturation: 0%
+Color dynamics - Brightness: 0%
+Color dynamics - Secondary color: 0%
+Color dynamics - Apply per nib: On
+Color pressure: Off
+Color pressure - Hue: 0%
+Color pressure - Saturation: 0%
+Color pressure - Brightness: 0%
+Color pressure - Secondary color: 0%
+Color pressure - Minimum pressure: 0
+Shape secondary color: Off
+
+[TAB: Pressure (压力)]
+Pressure curve: Linear (straight diagonal)
+Size pressure: ~On
+Size pressure - Specify method: Percentage
+Size pressure - Minimum diameter: 0%
+Size pressure - Pressure influence: 100%
+Flow pressure - Minimum: ~100%
+Flow pressure - Pressure influence: 100%
+Flow smoothing: Off
+Transfer: ~Off
+Transfer - Minimum opacity: ~13%
+Tilt: Off
+Tilt - Angle: 90 deg
+Tilt - Opacity: 0%
+Tilt - Gradient: 0%
+Tilt - Spread: 0%
+Tilt - Tilt size: 0%
+Finger pressure - Strength: 100%
+Finger pressure - Fade in/out: On
+Speed simulates brush pressure: Off
+
+[TAB: Properties (属性)]
+Brush engine: Legacy (before Ver 3.0.0)
+Cursor style - Drawing: Hidden
+Cursor style - Hover: Hidden
+Brush max size: 100%
+
+[TAB: About (关于)]
+Brush name: Pressure Soft Round
+Material source: Built-in app material
+Cloud sync: Off
+
+--------------------------------------------------
+BRUSH: Soft Pressure Flow (软压感流量)
+CATEGORY: Round Tip (圆头)
+Source: built-in
+--------------------------------------------------
+
+[TAB: Nib (笔尖)]
+Shape: Off
+Shape - Invert: (inactive)
+Shape - Color: (inactive)
+Shape RGB affects opacity: (inactive)
+Anti-aliasing: None
+Random horizontal flip: Off
+Random vertical flip: Off
+Nib: Round stroke
+Hardness: ~30%
+Roundness direction: Vertical
+Roundness: 100%
+Angle - Rotation: 0 deg
+Angle - Rotation random: 0 deg
+Rotation mode: Stroke direction
+Hollow - Hollowness: 0
+Hollow - Hollow opacity: 100%
+Hollow - Hollow opacity independent: On
+
+[TAB: Line (线条)]
+Brush size: unknown
+Opacity: 100%
+Flow: ~20%
+Spacing: ~2%
+Ribbon: Off
+Size random: 0%
+Flow random: 0%
+Spacing random: 0%
+Stabilizer (Smoothing): 20%
+Scatter: Off
+Scatter amount: 0%
+Scatter two-axis: Off
+Scatter count: 1
+Scatter count random: 0%
+Taper: Off
+Taper size strength: 100%
+Taper opacity strength: 100%
+
+[TAB: Texture (纹理)]
+Texture: Off
+Texture - Color: (inactive)
+Texture - Random offset: (inactive)
+Texture - Invert pattern: (inactive)
+Texture per nib: On
+Nib center sampling: Off
+Random offset mode: Random per nib
+Scale: 100%
+Brightness: 0
+Contrast: 100
+Depth: 100%
+Depth jitter: 0%
+Blend mode: Multiply
+
+[TAB: Render (渲染)]
+Brush blend - Blend mode: Normal
+Brush blend - Strong blend: Off
+Brush blend - Amount: 1
+Edge blend: Off
+Edge blend - Blend mode: Darken
+Edge blend - Brightness: 100%
+Edge blend - Strength: 100%
+Wet edge: Off
+Wet edge - Strength: 100%
+Wet edge - Depth: 100%
+Color mixing: Off
+Color mixing - Mix: 100%
+Color mixing - Color stretch: 50%
+Color mixing - Water amount: 0%
+Color mixing - Blur: 0
+Color mixing - Brightness correction: None
+
+[TAB: Color (颜色)]
+Color dynamics: Off
+Color dynamics - Hue: 0%
+Color dynamics - Saturation: 0%
+Color dynamics - Brightness: 0%
+Color dynamics - Secondary color: 0%
+Color dynamics - Apply per nib: On
+Color pressure: Off
+Color pressure - Hue: 0%
+Color pressure - Saturation: 0%
+Color pressure - Brightness: 0%
+Color pressure - Secondary color: 0%
+Color pressure - Minimum pressure: 0
+Shape secondary color: Off
+
+[TAB: Pressure (压力)]
+Pressure curve: Linear (straight diagonal)
+Size pressure: ~On
+Size pressure - Specify method: Percentage
+Size pressure - Minimum diameter: 0%
+Size pressure - Pressure influence: 100%
+Flow pressure - Minimum: ~0%
+Flow pressure - Pressure influence: 100%
+Flow smoothing: Off
+Transfer: ~On
+Transfer - Minimum opacity: ~0%
+Tilt: Off
+Tilt - Angle: 90 deg
+Tilt - Opacity: 0%
+Tilt - Gradient: 0%
+Tilt - Spread: 0%
+Tilt - Tilt size: 0%
+Finger pressure - Strength: 100%
+Finger pressure - Fade in/out: On
+Speed simulates brush pressure: Off
+
+[TAB: Properties (属性)]
+Brush engine: Legacy (before Ver 3.0.0)
+Cursor style - Drawing: Hidden
+Cursor style - Hover: Hidden
+Brush max size: 100%
+
+[TAB: About (关于)]
+Brush name: Soft Pressure Flow
+Material source: Built-in app material
+Cloud sync: Off
+
+--------------------------------------------------
+BRUSH: Round Tip Outline (圆头描边)
+CATEGORY: Round Tip (圆头)
+Source: built-in
+--------------------------------------------------
+
+[TAB: Nib (笔尖)]
+Shape: Off
+Shape - Invert: (inactive)
+Shape - Color: (inactive)
+Shape RGB affects opacity: (inactive)
+Anti-aliasing: None
+Random horizontal flip: Off
+Random vertical flip: Off
+Nib: Round stroke
+Hardness: ~100%
+Roundness direction: Vertical
+Roundness: 100%
+Angle - Rotation: 0 deg
+Angle - Rotation random: 0 deg
+Rotation mode: Stroke direction
+Hollow - Hollowness: unknown (above 0)
+Hollow - Hollow opacity: unknown
+Hollow - Hollow opacity independent: On
+
+[TAB: Line (线条)]
+Brush size: unknown
+Opacity: 100%
+Flow: ~100%
+Spacing: ~2%
+Ribbon: Off
+Size random: 0%
+Flow random: 0%
+Spacing random: 0%
+Stabilizer (Smoothing): 20%
+Scatter: Off
+Scatter amount: 0%
+Scatter two-axis: Off
+Scatter count: 1
+Scatter count random: 0%
+Taper: Off
+Taper size strength: 100%
+Taper opacity strength: 100%
+
+[TAB: Texture (纹理)]
+Texture: Off
+Texture - Color: (inactive)
+Texture - Random offset: (inactive)
+Texture - Invert pattern: (inactive)
+Texture per nib: On
+Nib center sampling: Off
+Random offset mode: Random per nib
+Scale: 100%
+Brightness: 0
+Contrast: 100
+Depth: 100%
+Depth jitter: 0%
+Blend mode: Multiply
+
+[TAB: Render (渲染)]
+Brush blend - Blend mode: Normal
+Brush blend - Strong blend: Off
+Brush blend - Amount: 1
+Edge blend: Off
+Edge blend - Blend mode: Darken
+Edge blend - Brightness: 100%
+Edge blend - Strength: 100%
+Wet edge: Off
+Wet edge - Strength: 100%
+Wet edge - Depth: 100%
+Color mixing: Off
+Color mixing - Mix: 100%
+Color mixing - Color stretch: 50%
+Color mixing - Water amount: 0%
+Color mixing - Blur: 0
+Color mixing - Brightness correction: None
+
+[TAB: Color (颜色)]
+Color dynamics: Off
+Color dynamics - Hue: 0%
+Color dynamics - Saturation: 0%
+Color dynamics - Brightness: 0%
+Color dynamics - Secondary color: 0%
+Color dynamics - Apply per nib: On
+Color pressure: Off
+Color pressure - Hue: 0%
+Color pressure - Saturation: 0%
+Color pressure - Brightness: 0%
+Color pressure - Secondary color: 0%
+Color pressure - Minimum pressure: 0
+Shape secondary color: Off
+
+[TAB: Pressure (压力)]
+Pressure curve: Linear (straight diagonal)
+Size pressure: ~On
+Size pressure - Specify method: Percentage
+Size pressure - Minimum diameter: 0%
+Size pressure - Pressure influence: 100%
+Flow pressure - Minimum: ~100%
+Flow pressure - Pressure influence: 100%
+Flow smoothing: Off
+Transfer: ~Off
+Transfer - Minimum opacity: ~13%
+Tilt: Off
+Tilt - Angle: 90 deg
+Tilt - Opacity: 0%
+Tilt - Gradient: 0%
+Tilt - Spread: 0%
+Tilt - Tilt size: 0%
+Finger pressure - Strength: 100%
+Finger pressure - Fade in/out: On
+Speed simulates brush pressure: Off
+
+[TAB: Properties (属性)]
+Brush engine: Legacy (before Ver 3.0.0)
+Cursor style - Drawing: Hidden
+Cursor style - Hover: Hidden
+Brush max size: 100%
+
+[TAB: About (关于)]
+Brush name: Round Tip Outline
+Material source: Built-in app material
+Cloud sync: Off
+
+--------------------------------------------------
+BRUSH: Medium Blend (中等混色)
+CATEGORY: Round Tip (圆头)
+Source: built-in
+--------------------------------------------------
+
+[TAB: Nib (笔尖)]
+Shape: Off
+Shape - Invert: (inactive)
+Shape - Color: (inactive)
+Shape RGB affects opacity: (inactive)
+Anti-aliasing: None
+Random horizontal flip: Off
+Random vertical flip: Off
+Nib: Round stroke
+Hardness: ~40%
+Roundness direction: Vertical
+Roundness: 100%
+Angle - Rotation: 0 deg
+Angle - Rotation random: 0 deg
+Rotation mode: Stroke direction
+Hollow - Hollowness: 0
+Hollow - Hollow opacity: 100%
+Hollow - Hollow opacity independent: On
+
+[TAB: Line (线条)]
+Brush size: unknown
+Opacity: 100%
+Flow: unknown
+Spacing: unknown
+Ribbon: Off
+Size random: 0%
+Flow random: 0%
+Spacing random: 0%
+Stabilizer (Smoothing): 20%
+Scatter: Off
+Scatter amount: 0%
+Scatter two-axis: Off
+Scatter count: 1
+Scatter count random: 0%
+Taper: Off
+Taper size strength: 100%
+Taper opacity strength: 100%
+
+[TAB: Texture (纹理)]
+Texture: Off
+Texture - Color: (inactive)
+Texture - Random offset: (inactive)
+Texture - Invert pattern: (inactive)
+Texture per nib: On
+Nib center sampling: Off
+Random offset mode: Random per nib
+Scale: 100%
+Brightness: 0
+Contrast: 100
+Depth: 100%
+Depth jitter: 0%
+Blend mode: Multiply
+
+[TAB: Render (渲染)]
+Brush blend - Blend mode: Normal
+Brush blend - Strong blend: Off
+Brush blend - Amount: 1
+Edge blend: Off
+Edge blend - Blend mode: Darken
+Edge blend - Brightness: 100%
+Edge blend - Strength: 100%
+Wet edge: Off
+Wet edge - Strength: 100%
+Wet edge - Depth: 100%
+Color mixing: ~On
+Color mixing - Mix: unknown
+Color mixing - Color stretch: unknown
+Color mixing - Water amount: unknown
+Color mixing - Blur: unknown
+Color mixing - Brightness correction: unknown
+
+[TAB: Color (颜色)]
+Color dynamics: Off
+Color dynamics - Hue: 0%
+Color dynamics - Saturation: 0%
+Color dynamics - Brightness: 0%
+Color dynamics - Secondary color: 0%
+Color dynamics - Apply per nib: On
+Color pressure: Off
+Color pressure - Hue: 0%
+Color pressure - Saturation: 0%
+Color pressure - Brightness: 0%
+Color pressure - Secondary color: 0%
+Color pressure - Minimum pressure: 0
+Shape secondary color: Off
+
+[TAB: Pressure (压力)]
+Pressure curve: Linear (straight diagonal)
+Size pressure: unknown
+Size pressure - Specify method: Percentage
+Size pressure - Minimum diameter: 0%
+Size pressure - Pressure influence: 100%
+Flow pressure - Minimum: unknown
+Flow pressure - Pressure influence: 100%
+Flow smoothing: Off
+Transfer: unknown
+Transfer - Minimum opacity: unknown
+Tilt: Off
+Tilt - Angle: 90 deg
+Tilt - Opacity: 0%
+Tilt - Gradient: 0%
+Tilt - Spread: 0%
+Tilt - Tilt size: 0%
+Finger pressure - Strength: 100%
+Finger pressure - Fade in/out: On
+Speed simulates brush pressure: Off
+
+[TAB: Properties (属性)]
+Brush engine: Legacy (before Ver 3.0.0)
+Cursor style - Drawing: Hidden
+Cursor style - Hover: Hidden
+Brush max size: 100%
+
+[TAB: About (关于)]
+Brush name: Medium Blend
+Material source: Built-in app material
+Cloud sync: Off
+
+--------------------------------------------------
+BRUSH: Skin Shadow (skin shadow)
+CATEGORY: Round Tip (圆头)
+Source: built-in
+--------------------------------------------------
+
+[TAB: Nib (笔尖)]
+Shape: Off
+Shape - Invert: (inactive)
+Shape - Color: (inactive)
+Shape RGB affects opacity: (inactive)
+Anti-aliasing: None
+Random horizontal flip: Off
+Random vertical flip: Off
+Nib: Round stroke
+Hardness: ~20%
+Roundness direction: Vertical
+Roundness: 100%
+Angle - Rotation: 0 deg
+Angle - Rotation random: 0 deg
+Rotation mode: Stroke direction
+Hollow - Hollowness: 0
+Hollow - Hollow opacity: 100%
+Hollow - Hollow opacity independent: On
+
+[TAB: Line (线条)]
+Brush size: unknown
+Opacity: 100%
+Flow: ~30%
+Spacing: unknown
+Ribbon: Off
+Size random: 0%
+Flow random: 0%
+Spacing random: 0%
+Stabilizer (Smoothing): 20%
+Scatter: Off
+Scatter amount: 0%
+Scatter two-axis: Off
+Scatter count: 1
+Scatter count random: 0%
+Taper: Off
+Taper size strength: 100%
+Taper opacity strength: 100%
+
+[TAB: Texture (纹理)]
+Texture: Off
+Texture - Color: (inactive)
+Texture - Random offset: (inactive)
+Texture - Invert pattern: (inactive)
+Texture per nib: On
+Nib center sampling: Off
+Random offset mode: Random per nib
+Scale: 100%
+Brightness: 0
+Contrast: 100
+Depth: 100%
+Depth jitter: 0%
+Blend mode: Multiply
+
+[TAB: Render (渲染)]
+Brush blend - Blend mode: Normal
+Brush blend - Strong blend: Off
+Brush blend - Amount: 1
+Edge blend: Off
+Edge blend - Blend mode: Darken
+Edge blend - Brightness: 100%
+Edge blend - Strength: 100%
+Wet edge: Off
+Wet edge - Strength: 100%
+Wet edge - Depth: 100%
+Color mixing: ~On
+Color mixing - Mix: unknown
+Color mixing - Color stretch: unknown
+Color mixing - Water amount: unknown
+Color mixing - Blur: unknown
+Color mixing - Brightness correction: unknown
+
+[TAB: Color (颜色)]
+Color dynamics: Off
+Color dynamics - Hue: 0%
+Color dynamics - Saturation: 0%
+Color dynamics - Brightness: 0%
+Color dynamics - Secondary color: 0%
+Color dynamics - Apply per nib: On
+Color pressure: Off
+Color pressure - Hue: 0%
+Color pressure - Saturation: 0%
+Color pressure - Brightness: 0%
+Color pressure - Secondary color: 0%
+Color pressure - Minimum pressure: 0
+Shape secondary color: Off
+
+[TAB: Pressure (压力)]
+Pressure curve: Linear (straight diagonal)
+Size pressure: unknown
+Size pressure - Specify method: Percentage
+Size pressure - Minimum diameter: 0%
+Size pressure - Pressure influence: 100%
+Flow pressure - Minimum: unknown
+Flow pressure - Pressure influence: 100%
+Flow smoothing: Off
+Transfer: unknown
+Transfer - Minimum opacity: unknown
+Tilt: Off
+Tilt - Angle: 90 deg
+Tilt - Opacity: 0%
+Tilt - Gradient: 0%
+Tilt - Spread: 0%
+Tilt - Tilt size: 0%
+Finger pressure - Strength: 100%
+Finger pressure - Fade in/out: On
+Speed simulates brush pressure: Off
+
+[TAB: Properties (属性)]
+Brush engine: Legacy (before Ver 3.0.0)
+Cursor style - Drawing: Hidden
+Cursor style - Hover: Hidden
+Brush max size: 100%
+
+[TAB: About (关于)]
+Brush name: Skin Shadow
+Material source: Built-in app material
+Cloud sync: Off
+
+--------------------------------------------------
+BRUSH: Opaque Hard Round_1 (不透明硬圆_1)
+CATEGORY: Round Tip (圆头)
+Source: built-in
+--------------------------------------------------
+
+[TAB: Nib (笔尖)]
+Shape: Off
+Shape - Invert: (inactive)
+Shape - Color: (inactive)
+Shape RGB affects opacity: (inactive)
+Anti-aliasing: None
+Random horizontal flip: Off
+Random vertical flip: Off
+Nib: Round stroke
+Hardness: unknown
+Roundness direction: Vertical
+Roundness: 100%
+Angle - Rotation: 0 deg
+Angle - Rotation random: 0 deg
+Rotation mode: Stroke direction
+Hollow - Hollowness: 0
+Hollow - Hollow opacity: 100%
+Hollow - Hollow opacity independent: On
+
+[TAB: Line (线条)]
+Brush size: unknown
+Opacity: 100%
+Flow: unknown
+Spacing: unknown
+Ribbon: Off
+Size random: 0%
+Flow random: 0%
+Spacing random: 0%
+Stabilizer (Smoothing): 20%
+Scatter: Off
+Scatter amount: 0%
+Scatter two-axis: Off
+Scatter count: 1
+Scatter count random: 0%
+Taper: Off
+Taper size strength: 100%
+Taper opacity strength: 100%
+
+[TAB: Texture (纹理)]
+Texture: Off
+Texture - Color: (inactive)
+Texture - Random offset: (inactive)
+Texture - Invert pattern: (inactive)
+Texture per nib: On
+Nib center sampling: Off
+Random offset mode: Random per nib
+Scale: 100%
+Brightness: 0
+Contrast: 100
+Depth: 100%
+Depth jitter: 0%
+Blend mode: Multiply
+
+[TAB: Render (渲染)]
+Brush blend - Blend mode: Normal
+Brush blend - Strong blend: Off
+Brush blend - Amount: 1
+Edge blend: Off
+Edge blend - Blend mode: Darken
+Edge blend - Brightness: 100%
+Edge blend - Strength: 100%
+Wet edge: Off
+Wet edge - Strength: 100%
+Wet edge - Depth: 100%
+Color mixing: Off
+Color mixing - Mix: 100%
+Color mixing - Color stretch: 50%
+Color mixing - Water amount: 0%
+Color mixing - Blur: 0
+Color mixing - Brightness correction: None
+
+[TAB: Color (颜色)]
+Color dynamics: Off
+Color dynamics - Hue: 0%
+Color dynamics - Saturation: 0%
+Color dynamics - Brightness: 0%
+Color dynamics - Secondary color: 0%
+Color dynamics - Apply per nib: On
+Color pressure: Off
+Color pressure - Hue: 0%
+Color pressure - Saturation: 0%
+Color pressure - Brightness: 0%
+Color pressure - Secondary color: 0%
+Color pressure - Minimum pressure: 0
+Shape secondary color: Off
+
+[TAB: Pressure (压力)]
+Pressure curve: Linear (straight diagonal)
+Size pressure: unknown
+Size pressure - Specify method: Percentage
+Size pressure - Minimum diameter: 0%
+Size pressure - Pressure influence: 100%
+Flow pressure - Minimum: unknown
+Flow pressure - Pressure influence: 100%
+Flow smoothing: Off
+Transfer: unknown
+Transfer - Minimum opacity: unknown
+Tilt: Off
+Tilt - Angle: 90 deg
+Tilt - Opacity: 0%
+Tilt - Gradient: 0%
+Tilt - Spread: 0%
+Tilt - Tilt size: 0%
+Finger pressure - Strength: 100%
+Finger pressure - Fade in/out: On
+Speed simulates brush pressure: Off
+
+[TAB: Properties (属性)]
+Brush engine: Legacy (before Ver 3.0.0)
+Cursor style - Drawing: Hidden
+Cursor style - Hover: Hidden
+Brush max size: 100%
+
+[TAB: About (关于)]
+Brush name: Opaque Hard Round_1
+Material source: Built-in app material
+Cloud sync: Off
