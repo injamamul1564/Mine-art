@@ -156,3 +156,13 @@ input[type="range"].color-slider::-moz-range-thumb {
   background-size: 8px 8px;
   background-position: 0 0, 0 4px, 4px -4px, -4px 0;
 }
+
+@keyframes lasso-march {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+.lasso-marching-ants {
+  animation: lasso-march 0.9s linear infinite;
+}

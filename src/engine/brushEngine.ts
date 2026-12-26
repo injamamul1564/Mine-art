@@ -8,7 +8,7 @@ import {
   SymmetryState,
 } from '../types/paint';
 import { clamp, hexToRgb, lerpColor, rgbToHex, rgbToHsv, hsvToHex } from '../data/palettes';
-import { drawStarPath, getTextureCanvas } from './textureGenerator';
+import { drawStarPath, getProcessedTextureCanvas } from './textureGenerator';
 
 export interface StrokePoint {
   x: number;
@@ -691,6 +691,7 @@ export class BrushStrokeSession {
   private isGradientNib: boolean;
   private texCanvas: HTMLCanvasElement | null = null;
   private texPattern: CanvasPattern | null = null;
+  private selectionClipSaved = false;
 
   private lastSmoothed: StrokePoint | null = null;
   private lastRawPoint: StrokePoint | null = null;
@@ -719,6 +720,8 @@ export class BrushStrokeSession {
     stabilizerOverride?: number | null;
     sizeOverride?: number;
     opacityOverride?: number;
+    selectionPath?: Array<{ x: number; y: number }> | null;
+    selectionInverted?: boolean;
   }) {
     this.ctx = options.ctx;
     this.width = options.width;
@@ -733,6 +736,23 @@ export class BrushStrokeSession {
           opacity: options.opacityOverride ?? this.settings.line.opacity,
         },
       };
+    }
+
+    // Apply Lasso selection clipping mask when active
+    if (options.selectionPath && options.selectionPath.length >= 3) {
+      this.ctx.save();
+      this.selectionClipSaved = true;
+      this.ctx.beginPath();
+      if (options.selectionInverted) {
+        this.ctx.rect(0, 0, this.width, this.height);
+      }
+      const pts = options.selectionPath;
+      this.ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) {
+        this.ctx.lineTo(pts[i].x, pts[i].y);
+      }
+      this.ctx.closePath();
+      this.ctx.clip(options.selectionInverted ? 'evenodd' : 'nonzero');
     }
 
     // Pre-sort pressure curve once per stroke
@@ -788,9 +808,14 @@ export class BrushStrokeSession {
     this.isGradientNib =
       nib === 'watercolor' || nib === 'ink' || (this.settings.nib.hardness < 96 && this.settings.nib.hollowness <= 0);
 
-    // Pre-create reusable texture pattern once per stroke
+    // Pre-create reusable processed texture pattern once per stroke
     if (hasTexture) {
-      this.texCanvas = getTextureCanvas(this.settings.texture.pattern);
+      this.texCanvas = getProcessedTextureCanvas(
+        this.settings.texture.pattern,
+        this.settings.texture.contrast,
+        this.settings.texture.brightness,
+        this.settings.texture.invertPattern
+      );
       if (this.texCanvas) {
         const { ctx: sctx } = getScratch(64);
         this.texPattern = sctx.createPattern(this.texCanvas, 'repeat');
@@ -878,14 +903,17 @@ export class BrushStrokeSession {
         ? 1 + (Math.random() * 2 - 1) * (this.settings.line.spacingRandom / 100) * 0.5
         : 1;
 
-    // Performance-smart minimum spacing floors that preserve buttery smooth strokes
+    // Performance-smart minimum spacing floors that preserve buttery smooth strokes and texture teeth
+    const hasTex = !this.forceEraser && this.settings.texture.enabled && this.settings.texture.pattern !== 'none';
     const minStep = this.settings.properties.specialStyle === 'pixel'
       ? Math.max(1, Math.round(baseSize * 0.45))
-      : this.isHeavyNib
-        ? Math.max(2, baseSize * 0.09)
-        : this.isGradientNib
-          ? Math.max(1.5, baseSize * 0.065)
-          : Math.max(1.25, baseSize * 0.045);
+      : hasTex
+        ? Math.max(2.5, baseSize * 0.14)
+        : this.isHeavyNib
+          ? Math.max(2, baseSize * 0.09)
+          : this.isGradientNib
+            ? Math.max(1.5, baseSize * 0.065)
+            : Math.max(1.25, baseSize * 0.045);
 
     const stepSize = Math.max(minStep, baseSize * spacingPct * spacingJitter);
 
@@ -933,6 +961,10 @@ export class BrushStrokeSession {
       }
     }
     // Always restore canvas context state so undo/redo/clear/drawImage never inherit stale alpha or blend mode
+    if (this.selectionClipSaved) {
+      this.ctx.restore();
+      this.selectionClipSaved = false;
+    }
     this.ctx.globalAlpha = 1;
     this.ctx.globalCompositeOperation = 'source-over';
     this.lastSmoothed = null;
@@ -1182,13 +1214,44 @@ export class BrushStrokeSession {
         this.texPattern.setTransform(sharedMatrix);
       }
       sctx.globalCompositeOperation = 'destination-in';
-      sctx.globalAlpha = clamp(s.texture.depth / 100, 0.08, 1);
+      const depthAlpha = clamp((s.texture.depth / 100) * 0.88 + 0.12, 0.12, 1);
+      sctx.globalAlpha = depthAlpha;
       sctx.fillStyle = this.texPattern;
       sctx.fillRect(0, 0, size, size);
+
+      // Edge blend halo for textured brushes (e.g. watercolor / gouache / outline)
+      if (!this.forceEraser && s.render.edgeBlendEnabled && s.render.edgeBlendStrength > 0) {
+        const edgeRgb = fastHexToRgb(color);
+        const darkFactor = 0.52 + (s.render.edgeBlendBrightness / 100) * 0.25;
+        ctx.save();
+        ctx.globalAlpha = alpha * (s.render.edgeBlendStrength / 100) * 0.38;
+        ctx.globalCompositeOperation = s.render.edgeBlendMode === 'normal' ? 'source-over' : s.render.edgeBlendMode;
+        ctx.strokeStyle = `rgb(${Math.round(edgeRgb.r * darkFactor)},${Math.round(edgeRgb.g * darkFactor)},${Math.round(edgeRgb.b * darkFactor)})`;
+        ctx.lineWidth = Math.max(1, diameter * 0.08);
+        ctx.beginPath();
+        ctx.arc(x, y, diameter * 0.48, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
 
       ctx.globalAlpha = alpha;
       ctx.drawImage(sc, 0, 0, size, size, x - size / 2, y - size / 2, size, size);
       return;
+    }
+
+    // Optional edge-blend outline ring for non-textured render/outline brushes
+    if (!this.forceEraser && s.render.edgeBlendEnabled && s.render.edgeBlendStrength > 0 && diameter >= 4) {
+      const edgeRgb = fastHexToRgb(color);
+      const darkFactor = 0.5 + (s.render.edgeBlendBrightness / 100) * 0.25;
+      ctx.save();
+      ctx.globalAlpha = alpha * (s.render.edgeBlendStrength / 100) * 0.45;
+      ctx.globalCompositeOperation = s.render.edgeBlendMode === 'normal' ? 'source-over' : s.render.edgeBlendMode;
+      ctx.strokeStyle = `rgb(${Math.round(edgeRgb.r * darkFactor)},${Math.round(edgeRgb.g * darkFactor)},${Math.round(edgeRgb.b * darkFactor)})`;
+      ctx.lineWidth = Math.max(1, diameter * 0.085);
+      ctx.beginPath();
+      ctx.arc(x, y, diameter * 0.49, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
 
     // Ultra-fast direct nib rendering (no save/restore when unrotated/unflipped)
@@ -1197,7 +1260,7 @@ export class BrushStrokeSession {
     const flipV = s.nib.randomFlipV && seed % 3 === 0;
     if (angle === 0 && !flipH && !flipV && (s.nib.nibType === 'round' || s.nib.nibType === 'ellipse' || s.nib.nibType === 'watercolor' || s.nib.nibType === 'ink') && s.nib.roundness >= 99) {
       const r = diameter / 2;
-      if (s.nib.hollowness <= 0 && s.nib.nibType === 'round' && s.nib.hardness >= 96) {
+      if (s.nib.hollowness <= 0 && s.nib.nibType === 'round' && s.nib.hardness >= 96 && !s.render.wetEdgeEnabled) {
         ctx.fillStyle = color;
         ctx.beginPath();
         ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -1210,10 +1273,10 @@ export class BrushStrokeSession {
         x,
         y,
         r,
-        kind,
+        s.render.wetEdgeEnabled && kind === 'soft' ? 'watercolor' : kind,
         color,
         s.nib.hardness,
-        kind !== 'soft' && s.render.wetEdgeEnabled,
+        s.render.wetEdgeEnabled,
         s.render.wetEdgeStrength
       );
       return;

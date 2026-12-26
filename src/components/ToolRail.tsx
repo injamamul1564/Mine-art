@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
-import { Blend, Brush, Eraser, LayoutGrid, Pipette } from 'lucide-react';
+import { Blend, Brush, LayoutGrid, Pipette } from 'lucide-react';
 import { ToolType } from '../types/paint';
+import { StudioEraserIcon } from './ToolIcons';
 
 interface ToolRailProps {
   activeTool: ToolType;
@@ -236,7 +237,7 @@ export function ToolRail({
               : 'text-[var(--color-studio-text)]/85 hover:bg-[var(--color-studio-surface)]'
           }`}
         >
-          <Eraser className="h-5 w-5" />
+          <StudioEraserIcon className="h-5 w-5" />
         </button>
 
         {/* 4. Handy 1st & 2nd Color Slots (tap main circle to open Colors, tap 2nd dot to swap!) */}

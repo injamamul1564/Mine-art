@@ -6,7 +6,6 @@ import {
   Hand,
   Home,
   Image as ImageIcon,
-  Lasso,
   Lock,
   Maximize2,
   PaintBucket,
@@ -32,9 +31,18 @@ import { FrameModal } from './components/FrameModal';
 import { GalleryHome } from './components/GalleryHome';
 import { QrImportModal } from './components/QrImportModal';
 import { ReferenceWindow } from './components/ReferenceWindow';
+import { LassoEraseIcon, LassoFillIcon, LassoSelectIcon } from './components/ToolIcons';
 import { ART_FRAMES, renderFramedExport } from './engine/frameRenderer';
 import {
+  deleteArtworkFromMemory,
+  loadArtworkFromMemory,
+  loadGalleryIndex,
+  saveArtworkToMemory,
+  saveGalleryIndex,
+} from './engine/storage';
+import {
   ArtFrameStyle,
+  BrushBlendMode,
   BrushPreset,
   CanvasConfig,
   ColorPalette,
@@ -245,6 +253,9 @@ export default function App() {
   const [showNewCanvas, setShowNewCanvas] = useState(false);
   const [showQrImport, setShowQrImport] = useState(false);
   const [showReference, setShowReference] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<'saved' | 'saving'>('saved');
+  const autoSaveTimerRef = useRef<number | null>(null);
+  const hasHydratedArtworkRef = useRef(false);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -254,12 +265,22 @@ export default function App() {
     toastTimerRef.current = window.setTimeout(() => setToast(null), 1500);
   }, []);
 
+  // Restore higher-capacity gallery index from IndexedDB if available
+  useEffect(() => {
+    loadGalleryIndex().then((stored) => {
+      if (stored && stored.length > 0) {
+        setGallery(stored);
+      }
+    });
+  }, []);
+
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEYS.gallery, JSON.stringify(gallery));
     } catch {
       // ignore quota
     }
+    void saveGalleryIndex(gallery);
   }, [gallery]);
 
   const activeBrush = useMemo(
@@ -690,20 +711,23 @@ export default function App() {
     return out;
   }, [canvasConfig, layers]);
 
-  const saveGallerySnapshot = useCallback(() => {
+  const saveGallerySnapshot = useCallback(async () => {
     try {
+      setSaveStatus('saving');
       const out = compositeToCanvas();
       const thumb = document.createElement('canvas');
       thumb.width = 240;
       thumb.height = 320;
       const tctx = thumb.getContext('2d');
       if (tctx) {
+        tctx.imageSmoothingEnabled = true;
+        tctx.imageSmoothingQuality = 'high';
         const scale = Math.min(thumb.width / out.width, thumb.height / out.height);
         const dw = out.width * scale;
         const dh = out.height * scale;
         tctx.drawImage(out, (thumb.width - dw) / 2, (thumb.height - dh) / 2, dw, dh);
       }
-      const dataUrl = thumb.toDataURL('image/png', 0.8);
+      const dataUrl = thumb.toDataURL('image/png', 0.85);
       setGallery((prev) =>
         prev.map((a) =>
           a.id === activeArtworkId
@@ -719,12 +743,178 @@ export default function App() {
             : a
         )
       );
+      await saveArtworkToMemory(
+        activeArtworkId,
+        canvasConfig,
+        layers,
+        activeLayerId,
+        layerCanvasesRef.current
+      );
     } catch {
-      // ignore thumbnail errors
+      // ignore snapshot errors
+    } finally {
+      setSaveStatus('saved');
     }
-  }, [activeArtworkId, canvasConfig, compositeToCanvas]);
+  }, [activeArtworkId, activeLayerId, canvasConfig, compositeToCanvas, layers]);
+
+  // Automatic memory save: debounced after every stroke / layer / background change
+  useEffect(() => {
+    if (appView !== 'editor' || !hasHydratedArtworkRef.current || compositeTrigger === 0) return;
+    setSaveStatus('saving');
+    if (autoSaveTimerRef.current !== null) {
+      window.clearTimeout(autoSaveTimerRef.current);
+    }
+    autoSaveTimerRef.current = window.setTimeout(() => {
+      autoSaveTimerRef.current = null;
+      void saveGallerySnapshot();
+    }, 650);
+    return () => {
+      if (autoSaveTimerRef.current !== null) {
+        window.clearTimeout(autoSaveTimerRef.current);
+        autoSaveTimerRef.current = null;
+      }
+    };
+  }, [appView, compositeTrigger, saveGallerySnapshot]);
+
+  // Flush save if user closes tab / switches away
+  useEffect(() => {
+    const onHide = () => {
+      if (appView === 'editor' && hasHydratedArtworkRef.current) {
+        void saveArtworkToMemory(
+          activeArtworkId,
+          canvasConfig,
+          layers,
+          activeLayerId,
+          layerCanvasesRef.current
+        );
+      }
+    };
+    window.addEventListener('pagehide', onHide);
+    window.addEventListener('beforeunload', onHide);
+    return () => {
+      window.removeEventListener('pagehide', onHide);
+      window.removeEventListener('beforeunload', onHide);
+    };
+  }, [activeArtworkId, activeLayerId, appView, canvasConfig, layers]);
+
+  const handleOpenArtwork = useCallback(
+    async (art: GalleryArtwork) => {
+      hasHydratedArtworkRef.current = false;
+      setActiveArtworkId(art.id);
+      const saved = await loadArtworkFromMemory(art.id);
+      if (saved) {
+        layerCanvasesRef.current = saved.canvases;
+        setCanvasConfig(saved.config);
+        setLayers(saved.layers);
+        setActiveLayerId(saved.activeLayerId);
+        setZoom(computeFitZoom(saved.config.width, saved.config.height));
+      } else {
+        layerCanvasesRef.current.clear();
+        const id = `layer-${Date.now()}`;
+        layerCanvasesRef.current.set(id, createLayerCanvas(art.width, art.height));
+        setCanvasConfig({
+          width: art.width,
+          height: art.height,
+          backgroundColor: art.backgroundColor,
+          transparentBackground: art.transparentBackground,
+        });
+        setLayers([
+          {
+            id,
+            name: 'Layer 1',
+            visible: true,
+            opacity: 100,
+            blendMode: 'normal',
+            alphaLock: false,
+            locked: false,
+          },
+        ]);
+        setActiveLayerId(id);
+        setZoom(computeFitZoom(art.width, art.height));
+      }
+      undoStackRef.current = [];
+      redoStackRef.current = [];
+      setHistoryCounts({ undo: 0, redo: 0 });
+      setPan({ x: 0, y: 0 });
+      setAppView('editor');
+      hasHydratedArtworkRef.current = true;
+      setCompositeTrigger((v) => v + 1);
+    },
+    [computeFitZoom]
+  );
+
+  const handleImportImageAsCanvas = useCallback(
+    (file: File) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        hasHydratedArtworkRef.current = false;
+        const maxDim = 2048;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const w = Math.max(256, Math.round(img.width * scale));
+        const h = Math.max(256, Math.round(img.height * scale));
+        const nextConfig: CanvasConfig = {
+          width: w,
+          height: h,
+          backgroundColor: '#ffffff',
+          transparentBackground: false,
+        };
+        const layerId = `layer-${Date.now()}`;
+        const c = createLayerCanvas(w, h);
+        const ctx = c.getContext('2d')!;
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, w, h);
+
+        layerCanvasesRef.current.clear();
+        layerCanvasesRef.current.set(layerId, c);
+        setCanvasConfig(nextConfig);
+        setLayers([
+          {
+            id: layerId,
+            name: file.name.replace(/\.[^.]+$/, '') || 'Image',
+            visible: true,
+            opacity: 100,
+            blendMode: 'normal',
+            alphaLock: false,
+            locked: false,
+            thumbnail: renderThumbnail(c),
+          },
+        ]);
+        setActiveLayerId(layerId);
+        undoStackRef.current = [];
+        redoStackRef.current = [];
+        setHistoryCounts({ undo: 0, redo: 0 });
+        setZoom(computeFitZoom(w, h));
+        setPan({ x: 0, y: 0 });
+
+        const artId = `art-${Date.now()}`;
+        setActiveArtworkId(artId);
+        setGallery((prev) => [
+          {
+            id: artId,
+            title: file.name.replace(/\.[^.]+$/, '') || 'Imported Image',
+            date: new Date().toISOString().slice(0, 10),
+            width: w,
+            height: h,
+            thumbnail: '',
+            backgroundColor: '#ffffff',
+            transparentBackground: false,
+          },
+          ...prev,
+        ]);
+        setAppView('editor');
+        hasHydratedArtworkRef.current = true;
+        setCompositeTrigger((v) => v + 1);
+        URL.revokeObjectURL(url);
+      };
+      img.src = url;
+    },
+    [computeFitZoom]
+  );
 
   const handleCreateNewCanvas = (nextConfig: CanvasConfig, title = 'Untitled Canvas') => {
+    hasHydratedArtworkRef.current = true;
     layerCanvasesRef.current.clear();
     const id = `layer-${Date.now()}`;
     layerCanvasesRef.current.set(id, createLayerCanvas(nextConfig.width, nextConfig.height));
@@ -970,18 +1160,12 @@ export default function App() {
           artworks={gallery}
           onTapPlus={() => setShowNewCanvas(true)}
           onOpenArtwork={(art) => {
-            setActiveArtworkId(art.id);
-            setCanvasConfig({
-              width: art.width,
-              height: art.height,
-              backgroundColor: art.backgroundColor,
-              transparentBackground: art.transparentBackground,
-            });
-            setAppView('editor');
+            void handleOpenArtwork(art);
           }}
-          onDeleteArtwork={(id) =>
-            setGallery((prev) => prev.filter((a) => a.id !== id))
-          }
+          onDeleteArtwork={(id) => {
+            setGallery((prev) => prev.filter((a) => a.id !== id));
+            void deleteArtworkFromMemory(id);
+          }}
           onOpenQrImport={() => setShowQrImport(true)}
         />
 
@@ -990,8 +1174,7 @@ export default function App() {
             current={canvasConfig}
             onCreate={(cfg, title) => handleCreateNewCanvas(cfg, title)}
             onImportImageAsCanvas={(file) => {
-              setAppView('editor');
-              handleImportImage(file);
+              handleImportImageAsCanvas(file);
             }}
             onOpenQrImport={() => setShowQrImport(true)}
             onClose={() => setShowNewCanvas(false)}
@@ -1016,12 +1199,15 @@ export default function App() {
         canRedo={historyCounts.redo > 0}
         layersOpen={activePopover === 'layers'}
         settingsOpen={activePopover === 'settings'}
+        referenceOpen={showReference}
+        saveStatus={saveStatus}
         onUndo={handleUndo}
         onRedo={handleRedo}
         onOpenNewCanvas={() => {
           setActivePopover('none');
           setShowNewCanvas(true);
         }}
+        onToggleReference={() => setShowReference((v) => !v)}
         onToggleLayers={() => setActivePopover((p) => (p === 'layers' ? 'none' : 'layers'))}
         onToggleSettings={() => setActivePopover((p) => (p === 'settings' ? 'none' : 'settings'))}
       />
@@ -1078,10 +1264,10 @@ export default function App() {
 
         {/* Smudge & Render Brush Settings Popover */}
         {activePopover === 'smudge' && (
-          <div className="absolute left-14 top-14 z-30 flex w-[256px] max-w-[calc(100vw-64px)] flex-col gap-3 rounded-xl border border-[var(--color-studio-border-strong)] bg-[var(--color-studio-panel)] p-3.5 shadow-2xl">
+          <div className="absolute left-14 top-14 z-30 flex max-h-[calc(100vh-80px)] w-[272px] max-w-[calc(100vw-64px)] flex-col gap-3 overflow-y-auto rounded-xl border border-[var(--color-studio-border-strong)] bg-[var(--color-studio-panel)] p-3.5 shadow-2xl">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-[var(--color-studio-text)]">
-                Smudge &amp; Render Settings
+                Render &amp; Blend Settings
               </span>
               <button
                 type="button"
@@ -1090,6 +1276,142 @@ export default function App() {
               >
                 <X className="h-3.5 w-3.5" />
               </button>
+            </div>
+
+            {/* Active Brush Render Controls */}
+            <div className="flex flex-col gap-2 rounded-lg bg-[var(--color-studio-bg)]/60 p-2.5">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="font-semibold text-[var(--color-studio-text)] truncate max-w-[130px]">
+                  {activeBrush.name}
+                </span>
+                <select
+                  value={activeBrush.settings.render.blendMode}
+                  onChange={(e) =>
+                    handleSaveBrush({
+                      ...activeBrush,
+                      settings: {
+                        ...activeBrush.settings,
+                        render: {
+                          ...activeBrush.settings.render,
+                          blendMode: e.target.value as BrushBlendMode,
+                        },
+                      },
+                    })
+                  }
+                  aria-label="Brush blend mode"
+                  className="rounded bg-[var(--color-studio-surface)] px-1.5 py-0.5 text-[10px] text-[var(--color-studio-text)] outline-none ring-1 ring-[var(--color-studio-border)]"
+                >
+                  {(['normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten', 'lighter', 'color-dodge'] as BrushBlendMode[]).map(
+                    (mode) => (
+                      <option key={mode} value={mode} className="bg-[#181b20]">
+                        {mode}
+                      </option>
+                    )
+                  )}
+                </select>
+              </div>
+
+              {(
+                [
+                  [
+                    'Hardness',
+                    activeBrush.settings.nib.hardness,
+                    (v: number) =>
+                      handleSaveBrush({
+                        ...activeBrush,
+                        settings: {
+                          ...activeBrush.settings,
+                          nib: { ...activeBrush.settings.nib, hardness: v },
+                        },
+                      }),
+                  ],
+                  [
+                    'Flow',
+                    activeBrush.settings.line.flow,
+                    (v: number) =>
+                      handleSaveBrush({
+                        ...activeBrush,
+                        settings: {
+                          ...activeBrush.settings,
+                          line: { ...activeBrush.settings.line, flow: v },
+                        },
+                      }),
+                  ],
+                  [
+                    'Color Mix',
+                    activeBrush.settings.render.colorMixingMix,
+                    (v: number) =>
+                      handleSaveBrush({
+                        ...activeBrush,
+                        settings: {
+                          ...activeBrush.settings,
+                          render: {
+                            ...activeBrush.settings.render,
+                            colorMixingEnabled: v > 0,
+                            colorMixingMix: v,
+                          },
+                        },
+                      }),
+                  ],
+                  [
+                    'Wet Edge',
+                    activeBrush.settings.render.wetEdgeEnabled
+                      ? activeBrush.settings.render.wetEdgeStrength
+                      : 0,
+                    (v: number) =>
+                      handleSaveBrush({
+                        ...activeBrush,
+                        settings: {
+                          ...activeBrush.settings,
+                          render: {
+                            ...activeBrush.settings.render,
+                            wetEdgeEnabled: v > 0,
+                            wetEdgeStrength: v,
+                          },
+                        },
+                      }),
+                  ],
+                  [
+                    'Edge Blend',
+                    activeBrush.settings.render.edgeBlendEnabled
+                      ? activeBrush.settings.render.edgeBlendStrength
+                      : 0,
+                    (v: number) =>
+                      handleSaveBrush({
+                        ...activeBrush,
+                        settings: {
+                          ...activeBrush.settings,
+                          render: {
+                            ...activeBrush.settings.render,
+                            edgeBlendEnabled: v > 0,
+                            edgeBlendStrength: v,
+                          },
+                        },
+                      }),
+                  ],
+                ] as const
+              ).map(([label, val, onChange]) => (
+                <div key={label} className="flex flex-col gap-0.5">
+                  <div className="flex justify-between text-[10px]">
+                    <span className="text-[var(--color-studio-muted)]">{label}</span>
+                    <span className="font-mono tabular-nums text-[var(--color-studio-text)]">
+                      {val}%
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={label === 'Flow' ? 5 : 0}
+                    max={100}
+                    value={val}
+                    onChange={(e) => onChange(Number(e.target.value))}
+                    className="studio-slider"
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div className="text-[10px] font-semibold uppercase tracking-wide text-[var(--color-studio-dim)]">
+              Smudge Tool
             </div>
             {(
               [
@@ -1254,7 +1576,7 @@ export default function App() {
                     : 'bg-[var(--color-studio-surface)]/80 text-[var(--color-studio-text)] hover:bg-[var(--color-studio-elevated)]'
                 }`}
               >
-                <Lasso className="h-4 w-4 shrink-0" />
+                <LassoSelectIcon className="h-4 w-4 shrink-0" />
                 Lasso Select
               </button>
               <button
@@ -1269,7 +1591,7 @@ export default function App() {
                     : 'bg-[var(--color-studio-surface)]/80 text-[var(--color-studio-text)] hover:bg-[var(--color-studio-elevated)]'
                 }`}
               >
-                <Lasso className="h-3.5 w-3.5 shrink-0" />
+                <LassoFillIcon className="h-4 w-4 shrink-0" />
                 Lasso Fill
               </button>
               <button
@@ -1284,7 +1606,7 @@ export default function App() {
                     : 'bg-[var(--color-studio-surface)]/80 text-[var(--color-studio-text)] hover:bg-[var(--color-studio-elevated)]'
                 }`}
               >
-                <Lasso className="h-3.5 w-3.5 shrink-0" />
+                <LassoEraseIcon className="h-4 w-4 shrink-0" />
                 Lasso Erase
               </button>
             </div>
@@ -1452,8 +1774,8 @@ export default function App() {
           <div className="absolute right-2 top-2 z-30 flex max-h-[calc(100%-16px)] w-[264px] flex-col gap-1 overflow-y-auto rounded-xl border border-[var(--color-studio-border-strong)] bg-[var(--color-studio-panel)] p-2 shadow-2xl">
             <button
               type="button"
-              onClick={() => {
-                saveGallerySnapshot();
+              onClick={async () => {
+                await saveGallerySnapshot();
                 setActivePopover('none');
                 setAppView('gallery');
               }}
@@ -1482,7 +1804,7 @@ export default function App() {
               className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[var(--color-studio-text)] hover:bg-[var(--color-studio-surface)]"
             >
               <QrCode className="h-4 w-4 text-[var(--color-studio-accent)]" />
-              QR Brush Engine
+              Brush QR &amp; Import
             </button>
             <button
               type="button"

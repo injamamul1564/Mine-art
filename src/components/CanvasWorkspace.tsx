@@ -164,10 +164,16 @@ export function CanvasWorkspace({
   });
   const loupeActiveRef = useRef(false);
 
-  // Lasso selection polygon (in canvas coordinates)
+  // Lasso selection polygon (in canvas coordinates) — ref avoids stale closures on fast pointerUp
   const [lassoPath, setLassoPath] = useState<Array<{ x: number; y: number }>>([]);
+  const lassoPathRef = useRef<Array<{ x: number; y: number }>>([]);
   const [lassoClosed, setLassoClosed] = useState(false);
+  const [lassoInverted, setLassoInverted] = useState(false);
   const isLassoDrawingRef = useRef(false);
+  const updateLassoPath = useCallback((next: Array<{ x: number; y: number }>) => {
+    lassoPathRef.current = next;
+    setLassoPath(next);
+  }, []);
 
   // Auto-hide zoom percentage bar after zooming stops
   const [zoomBarVisible, setZoomBarVisible] = useState(false);
@@ -232,6 +238,8 @@ export function CanvasWorkspace({
     if (!ctx) return;
 
     ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
     ctx.clearRect(0, 0, config.width, config.height);
@@ -440,7 +448,7 @@ export function CanvasWorkspace({
   };
 
   const applyLassoOperation = useCallback(
-    (pts: Array<{ x: number; y: number }>, op: 'fill' | 'erase') => {
+    (pts: Array<{ x: number; y: number }>, op: 'fill' | 'erase', inverted = lassoInverted) => {
       if (pts.length < 3) return;
       const activeMeta = layers.find((l) => l.id === activeLayerId);
       const layerCanvas = layerCanvasesRef.current.get(activeLayerId);
@@ -451,25 +459,41 @@ export function CanvasWorkspace({
       onBeforeStroke(activeLayerId);
       ctx.save();
       ctx.beginPath();
+      if (inverted) {
+        ctx.rect(0, 0, config.width, config.height);
+      }
       ctx.moveTo(pts[0].x, pts[0].y);
       for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
       ctx.closePath();
+      const rule: CanvasFillRule = inverted ? 'evenodd' : 'nonzero';
       if (op === 'fill') {
         ctx.globalAlpha = Math.max(0.05, brushOpacity / 100);
         ctx.globalCompositeOperation = activeMeta.alphaLock ? 'source-atop' : 'source-over';
         ctx.fillStyle = primaryColor;
-        ctx.fill();
+        ctx.fill(rule);
       } else {
         ctx.globalAlpha = 1;
         ctx.globalCompositeOperation = 'destination-out';
         ctx.fillStyle = '#000000';
-        ctx.fill();
+        ctx.fill(rule);
       }
       ctx.restore();
       composite();
       onCommitStroke(activeLayerId);
     },
-    [activeLayerId, brushOpacity, composite, layerCanvasesRef, layers, onBeforeStroke, onCommitStroke, primaryColor]
+    [
+      activeLayerId,
+      brushOpacity,
+      composite,
+      config.height,
+      config.width,
+      lassoInverted,
+      layerCanvasesRef,
+      layers,
+      onBeforeStroke,
+      onCommitStroke,
+      primaryColor,
+    ]
   );
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -490,7 +514,7 @@ export function CanvasWorkspace({
       }
       if (isLassoDrawingRef.current) {
         isLassoDrawingRef.current = false;
-        setLassoPath([]);
+        updateLassoPath([]);
       }
 
       const pts = Array.from(activeTouchesRef.current.values());
@@ -546,7 +570,8 @@ export function CanvasWorkspace({
       e.currentTarget.setPointerCapture(e.pointerId);
       isLassoDrawingRef.current = true;
       setLassoClosed(false);
-      setLassoPath([pt]);
+      setLassoInverted(false);
+      updateLassoPath([pt]);
       return;
     }
 
@@ -585,10 +610,13 @@ export function CanvasWorkspace({
       }, eyedropperSettings.delayMs);
     }
 
-    // Brush / Eraser / Smudge stroke
+    // Brush / Eraser / Smudge stroke (clipped to active lasso selection if closed!)
     e.currentTarget.setPointerCapture(e.pointerId);
     onBeforeStroke(activeLayerId);
     isDrawingRef.current = true;
+
+    const activeSelection =
+      lassoClosed && lassoPathRef.current.length >= 3 ? lassoPathRef.current : null;
 
     const session = new BrushStrokeSession({
       ctx,
@@ -605,6 +633,8 @@ export function CanvasWorkspace({
       stabilizerOverride: shapeStabilizer.enabled ? shapeStabilizer.globalStabilizer : null,
       sizeOverride: brushSize,
       opacityOverride: brushOpacity,
+      selectionPath: activeSelection,
+      selectionInverted: lassoInverted,
     });
     sessionRef.current = session;
     const pressure = e.pointerType === 'pen' && e.pressure > 0 ? e.pressure : 0.78;
@@ -705,13 +735,13 @@ export function CanvasWorkspace({
 
     if (isLassoDrawingRef.current) {
       const pt = toCanvasCoords(e.clientX, e.clientY);
-      setLassoPath((prev) => {
-        const last = prev[prev.length - 1];
-        if (!last || Math.hypot(pt.x - last.x, pt.y - last.y) > 4) {
-          return [...prev, pt];
-        }
-        return prev;
-      });
+      const prev = lassoPathRef.current;
+      const last = prev[prev.length - 1];
+      if (!last || Math.hypot(pt.x - last.x, pt.y - last.y) > 3) {
+        const next = [...prev, pt];
+        lassoPathRef.current = next;
+        setLassoPath(next);
+      }
       return;
     }
 
@@ -790,20 +820,24 @@ export function CanvasWorkspace({
 
     if (isLassoDrawingRef.current) {
       isLassoDrawingRef.current = false;
-      if (lassoPath.length >= 3) {
+      const finishedPts = lassoPathRef.current;
+      if (finishedPts.length >= 3) {
         if (activeTool === 'lasso-fill') {
-          applyLassoOperation(lassoPath, 'fill');
-          setLassoPath([]);
+          applyLassoOperation(finishedPts, 'fill', false);
+          updateLassoPath([]);
           setLassoClosed(false);
+          setLassoInverted(false);
         } else if (activeTool === 'lasso-erase') {
-          applyLassoOperation(lassoPath, 'erase');
-          setLassoPath([]);
+          applyLassoOperation(finishedPts, 'erase', false);
+          updateLassoPath([]);
           setLassoClosed(false);
+          setLassoInverted(false);
         } else {
           setLassoClosed(true);
+          onShowToast?.('Selection active · Paint, Fill, Invert, or Erase');
         }
       } else {
-        setLassoPath([]);
+        updateLassoPath([]);
       }
       return;
     }
@@ -1009,6 +1043,10 @@ export function CanvasWorkspace({
             width={config.width}
             height={config.height}
             className="block h-full w-full"
+            style={{
+              imageRendering: zoom >= 2.5 ? 'pixelated' : 'auto',
+              backfaceVisibility: 'hidden',
+            }}
           />
 
           {/* Movable Symmetry Guide Axes & Center Handle */}
@@ -1089,24 +1127,43 @@ export function CanvasWorkspace({
             </button>
           )}
 
-          {/* Lasso SVG marching ants polygon */}
+          {/* Lasso SVG animated marching ants polygon */}
           {lassoPath.length >= 2 && (
             <svg
               className="pointer-events-none absolute inset-0 h-full w-full"
               viewBox={`0 0 ${config.width} ${config.height}`}
             >
+              {lassoInverted && lassoClosed && (
+                <path
+                  d={`M0,0 H${config.width} V${config.height} H0 Z M${lassoPath[0].x},${lassoPath[0].y} ${lassoPath
+                    .slice(1)
+                    .map((p) => `L${p.x},${p.y}`)
+                    .join(' ')} Z`}
+                  fillRule="evenodd"
+                  fill="rgba(62,166,255,0.16)"
+                />
+              )}
               <polygon
                 points={lassoPath.map((p) => `${p.x},${p.y}`).join(' ')}
                 fill={
-                  activeTool === 'lasso-fill'
-                    ? `${primaryColor}33`
-                    : activeTool === 'lasso-erase'
-                      ? 'rgba(239,68,68,0.18)'
-                      : 'rgba(62,166,255,0.14)'
+                  lassoInverted
+                    ? 'none'
+                    : activeTool === 'lasso-fill'
+                      ? `${primaryColor}38`
+                      : activeTool === 'lasso-erase'
+                        ? 'rgba(239,68,68,0.2)'
+                        : 'rgba(62,166,255,0.12)'
                 }
-                stroke={activeTool === 'lasso-erase' ? '#ef4444' : '#3ea6ff'}
-                strokeWidth={Math.max(1.5, 2.5 / zoom)}
-                strokeDasharray={`${Math.max(4, 7 / zoom)} ${Math.max(3, 5 / zoom)}`}
+                stroke="rgba(0,0,0,0.65)"
+                strokeWidth={Math.max(1.5, 2.6 / zoom)}
+              />
+              <polygon
+                points={lassoPath.map((p) => `${p.x},${p.y}`).join(' ')}
+                fill="none"
+                stroke={activeTool === 'lasso-erase' ? '#f87171' : '#ffffff'}
+                strokeWidth={Math.max(1.2, 2.0 / zoom)}
+                strokeDasharray={`${Math.max(4, 7 / zoom)} ${Math.max(4, 7 / zoom)}`}
+                className="lasso-marching-ants"
               />
             </svg>
           )}
@@ -1133,25 +1190,27 @@ export function CanvasWorkspace({
       {lassoClosed && lassoPath.length >= 3 && (
         <div
           onPointerDown={(e) => e.stopPropagation()}
-          className="absolute bottom-14 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1.5 rounded-xl border border-[var(--color-studio-border-strong)] bg-[var(--color-studio-panel)]/95 p-1.5 shadow-2xl backdrop-blur-md"
+          className="absolute bottom-14 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-xl border border-[var(--color-studio-border-strong)] bg-[var(--color-studio-panel)]/95 p-1.5 shadow-2xl backdrop-blur-md"
         >
           <button
             type="button"
             onClick={() => {
-              applyLassoOperation(lassoPath, 'fill');
-              setLassoPath([]);
+              applyLassoOperation(lassoPathRef.current, 'fill', lassoInverted);
+              updateLassoPath([]);
               setLassoClosed(false);
+              setLassoInverted(false);
             }}
             className="rounded-lg bg-[var(--color-studio-accent)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--color-studio-accent-hover)]"
           >
-            Fill Color
+            Fill
           </button>
           <button
             type="button"
             onClick={() => {
-              applyLassoOperation(lassoPath, 'erase');
-              setLassoPath([]);
+              applyLassoOperation(lassoPathRef.current, 'erase', lassoInverted);
+              updateLassoPath([]);
               setLassoClosed(false);
+              setLassoInverted(false);
             }}
             className="rounded-lg bg-red-500/20 px-3 py-1.5 text-xs font-semibold text-red-300 hover:bg-red-500/30"
           >
@@ -1159,13 +1218,25 @@ export function CanvasWorkspace({
           </button>
           <button
             type="button"
+            onClick={() => setLassoInverted((v) => !v)}
+            className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
+              lassoInverted
+                ? 'bg-sky-500/25 text-sky-300 ring-1 ring-sky-400/50'
+                : 'text-[var(--color-studio-text)] hover:bg-[var(--color-studio-surface)]'
+            }`}
+          >
+            {lassoInverted ? 'Inverted' : 'Invert'}
+          </button>
+          <button
+            type="button"
             onClick={() => {
-              setLassoPath([]);
+              updateLassoPath([]);
               setLassoClosed(false);
+              setLassoInverted(false);
             }}
             className="rounded-lg px-2.5 py-1.5 text-xs text-[var(--color-studio-muted)] hover:bg-[var(--color-studio-surface)] hover:text-white"
           >
-            Deselect
+            Clear
           </button>
         </div>
       )}

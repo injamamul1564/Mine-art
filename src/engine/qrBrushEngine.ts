@@ -1,5 +1,6 @@
 import jsQR from 'jsqr';
 import JSZip from 'jszip';
+import QRCode from 'qrcode';
 import { createBaseSettings } from '../data/brushCatalog';
 import { BrushPreset, BrushSettings, NibType, TexturePatternId } from '../types/paint';
 
@@ -92,7 +93,31 @@ function readU32BE(bytes: Uint8Array, off: number): number {
   );
 }
 
-/** Step 1: Decode QR image via jsQR (multi-scale fallback for crisp & soft phone photos) */
+/** Helper: apply simple contrast stretch or binary threshold for low-contrast QR photos */
+function preprocessGrayscale(
+  src: ImageData,
+  threshold: number | null
+): ImageData {
+  const out = new ImageData(new Uint8ClampedArray(src.data), src.width, src.height);
+  const d = out.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const lum = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+    let v = lum;
+    if (threshold !== null) {
+      v = lum < threshold ? 0 : 255;
+    } else {
+      // Strong S-curve contrast boost
+      v = Math.max(0, Math.min(255, (lum - 128) * 1.9 + 128));
+    }
+    d[i] = v;
+    d[i + 1] = v;
+    d[i + 2] = v;
+    d[i + 3] = 255;
+  }
+  return out;
+}
+
+/** Step 1: Decode QR image via jsQR (multi-scale, quiet-zone padding, contrast & binary fallback) */
 export async function decodeQrFromImageFile(file: File): Promise<{
   text: string | null;
   binaryData: Uint8Array | null;
@@ -108,34 +133,86 @@ export async function decodeQrFromImageFile(file: File): Promise<{
       el.src = url;
     });
 
-    const maxDims = [1200, 800, 520];
-    for (const maxDim of maxDims) {
-      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-      const w = Math.max(64, Math.round(img.width * scale));
-      const h = Math.max(64, Math.round(img.height * scale));
-      const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      if (!ctx) continue;
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, w, h);
-      ctx.drawImage(img, 0, 0, w, h);
-      const imageData = ctx.getImageData(0, 0, w, h);
-      const code = jsQR(imageData.data, w, h, { inversionAttempts: 'attemptBoth' });
-      if (code) {
-        return {
-          text: code.data || null,
-          binaryData: code.binaryData && code.binaryData.length > 0 ? new Uint8Array(code.binaryData) : null,
-          width: img.width,
-          height: img.height,
-        };
+    const maxDims = [1600, 1200, 800, 520];
+    const quietZoneOptions = [0.06, 0];
+
+    for (const padRatio of quietZoneOptions) {
+      for (const maxDim of maxDims) {
+        const scale = Math.min(2, maxDim / Math.max(img.width, img.height));
+        const dw = Math.max(64, Math.round(img.width * scale));
+        const dh = Math.max(64, Math.round(img.height * scale));
+        const pad = Math.round(Math.max(dw, dh) * padRatio);
+        const w = dw + pad * 2;
+        const h = dh + pad * 2;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (!ctx) continue;
+
+        ctx.imageSmoothingEnabled = false;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, pad, pad, dw, dh);
+
+        const baseImg = ctx.getImageData(0, 0, w, h);
+        const direct = jsQR(baseImg.data, w, h, { inversionAttempts: 'attemptBoth' });
+        if (direct) {
+          return {
+            text: direct.data || null,
+            binaryData: direct.binaryData && direct.binaryData.length > 0 ? new Uint8Array(direct.binaryData) : null,
+            width: img.width,
+            height: img.height,
+          };
+        }
+
+        // High-contrast pass
+        const contrastImg = preprocessGrayscale(baseImg, null);
+        const boosted = jsQR(contrastImg.data, w, h, { inversionAttempts: 'attemptBoth' });
+        if (boosted) {
+          return {
+            text: boosted.data || null,
+            binaryData: boosted.binaryData && boosted.binaryData.length > 0 ? new Uint8Array(boosted.binaryData) : null,
+            width: img.width,
+            height: img.height,
+          };
+        }
+
+        // Binary threshold passes for dim or compressed photos
+        if (maxDim <= 1200) {
+          for (const th of [128, 165, 95]) {
+            const binImg = preprocessGrayscale(baseImg, th);
+            const found = jsQR(binImg.data, w, h, { inversionAttempts: 'attemptBoth' });
+            if (found) {
+              return {
+                text: found.data || null,
+                binaryData: found.binaryData && found.binaryData.length > 0 ? new Uint8Array(found.binaryData) : null,
+                width: img.width,
+                height: img.height,
+              };
+            }
+          }
+        }
       }
     }
     return { text: null, binaryData: null, width: img.width, height: img.height };
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+/** Generate a real scannable QR code PNG data URL for any brush payload */
+export async function generateBrushQrDataUrl(payload: string): Promise<string> {
+  return QRCode.toDataURL(payload, {
+    errorCorrectionLevel: 'M',
+    margin: 2,
+    width: 320,
+    color: {
+      dark: '#111316',
+      light: '#ffffff',
+    },
+  });
 }
 
 /** Step 2: Extract binary payload from QR text or raw QR bytes */

@@ -336,8 +336,8 @@ export function getTextureCanvas(pattern: TexturePatternId): HTMLCanvasElement |
     const d = img.data;
     for (let i = 0; i < d.length; i += 4) {
       const lum = (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114) / 255;
-      // Enhance contrast slightly so grain teeth read clearly
-      const alpha = Math.max(0, Math.min(255, Math.round(Math.pow(lum, 1.35) * 255)));
+      // Stronger gamma curve so paper tooth and grain valleys stay crisp under overlapping dabs
+      const alpha = Math.max(0, Math.min(255, Math.round(Math.pow(lum, 2.1) * 255)));
       d[i] = 255;
       d[i + 1] = 255;
       d[i + 2] = 255;
@@ -348,6 +348,57 @@ export function getTextureCanvas(pattern: TexturePatternId): HTMLCanvasElement |
 
   patternCache.set(pattern, canvas);
   return canvas;
+}
+
+const processedTextureCache = new Map<string, HTMLCanvasElement>();
+
+/**
+ * Returns a cached texture canvas with contrast, brightness, and invert applied
+ * to its alpha mask so every brush preset renders with distinct grain character.
+ */
+export function getProcessedTextureCanvas(
+  pattern: TexturePatternId,
+  contrast = 100,
+  brightness = 0,
+  invert = false
+): HTMLCanvasElement | null {
+  const base = getTextureCanvas(pattern);
+  if (!base) return null;
+  if (contrast === 100 && brightness === 0 && !invert) return base;
+
+  const key = `${pattern}|c${Math.round(contrast / 5) * 5}|b${Math.round(brightness / 5) * 5}|i${invert ? 1 : 0}`;
+  const cached = processedTextureCache.get(key);
+  if (cached) return cached;
+
+  const size = base.width;
+  const out = document.createElement('canvas');
+  out.width = size;
+  out.height = size;
+  const ctx = out.getContext('2d');
+  if (!ctx) return base;
+  ctx.drawImage(base, 0, 0);
+  const img = ctx.getImageData(0, 0, size, size);
+  const d = img.data;
+  const cFactor = Math.max(0.25, contrast / 100);
+  const bShift = brightness / 100;
+
+  for (let i = 0; i < d.length; i += 4) {
+    let a = d[i + 3] / 255;
+    if (invert) a = 1 - a;
+    a = (a - 0.5) * cFactor + 0.5 + bShift * 0.45;
+    a = Math.max(0, Math.min(1, a));
+    d[i] = 255;
+    d[i + 1] = 255;
+    d[i + 2] = 255;
+    d[i + 3] = Math.round(a * 255);
+  }
+  ctx.putImageData(img, 0, 0);
+
+  if (processedTextureCache.size > 64) {
+    processedTextureCache.clear();
+  }
+  processedTextureCache.set(key, out);
+  return out;
 }
 
 export function drawStarPath(

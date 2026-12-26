@@ -1,6 +1,7 @@
-import React, { useRef, useState } from 'react';
-import { FlipHorizontal2, ImagePlus, Move, Pipette, X, ZoomIn, ZoomOut } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { FlipHorizontal2, ImagePlus, Move, Pipette, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { rgbToHex } from '../data/palettes';
+import { loadReferenceBlob, saveReferenceBlob } from '../engine/storage';
 
 interface ReferenceWindowProps {
   onPickColor: (hex: string) => void;
@@ -14,19 +15,74 @@ export function ReferenceWindow({ onPickColor, onClose }: ReferenceWindowProps) 
   const [flipped, setFlipped] = useState(false);
   const [opacity, setOpacity] = useState(100);
   const [pickMode, setPickMode] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
 
   const fileRef = useRef<HTMLInputElement | null>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
   const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
+  const currentUrlRef = useRef<string | null>(null);
+
+  const setObjectUrl = (blob: Blob | null) => {
+    if (currentUrlRef.current) {
+      URL.revokeObjectURL(currentUrlRef.current);
+      currentUrlRef.current = null;
+    }
+    if (blob) {
+      const url = URL.createObjectURL(blob);
+      currentUrlRef.current = url;
+      setImgSrc(url);
+    } else {
+      setImgSrc(null);
+    }
+  };
+
+  // Restore last reference image from IndexedDB
+  useEffect(() => {
+    let active = true;
+    loadReferenceBlob().then((blob) => {
+      if (active && blob) {
+        setObjectUrl(blob);
+      }
+    });
+    return () => {
+      active = false;
+      if (currentUrlRef.current) {
+        URL.revokeObjectURL(currentUrlRef.current);
+        currentUrlRef.current = null;
+      }
+    };
+  }, []);
+
+  // Support pasting images directly while reference window is open
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of Array.from(items)) {
+        if (item.type.startsWith('image/')) {
+          const f = item.getAsFile();
+          if (f) {
+            handleFile(f);
+            break;
+          }
+        }
+      }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  });
 
   const handleFile = (file: File) => {
-    const url = URL.createObjectURL(file);
-    setImgSrc((prev) => {
-      if (prev) URL.revokeObjectURL(prev);
-      return url;
-    });
+    if (!file.type.startsWith('image/') && !file.name.match(/\.(png|jpe?g|webp|gif|bmp)$/i)) return;
+    setObjectUrl(file);
+    void saveReferenceBlob(file);
     setRefZoom(1);
     setFlipped(false);
+  };
+
+  const handleClear = () => {
+    setObjectUrl(null);
+    void saveReferenceBlob(null);
   };
 
   const handleSampleImage = (e: React.MouseEvent<HTMLImageElement>) => {
@@ -50,11 +106,25 @@ export function ReferenceWindow({ onPickColor, onClose }: ReferenceWindowProps) 
   return (
     <div
       style={{ left: pos.x, top: pos.y, opacity: opacity / 100 }}
-      className="fixed z-40 flex w-[230px] sm:w-[250px] flex-col overflow-hidden rounded-xl border border-[var(--color-studio-border-strong)] bg-[var(--color-studio-panel)]/95 shadow-2xl backdrop-blur-md"
+      onDragOver={(e) => {
+        e.preventDefault();
+        setDragOver(true);
+      }}
+      onDragLeave={() => setDragOver(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDragOver(false);
+        const f = e.dataTransfer.files?.[0];
+        if (f) handleFile(f);
+      }}
+      className={`fixed z-40 flex w-[238px] sm:w-[260px] flex-col overflow-hidden rounded-xl border bg-[var(--color-studio-panel)]/95 shadow-2xl backdrop-blur-md transition-colors ${
+        dragOver ? 'border-[var(--color-studio-accent)] ring-2 ring-[var(--color-studio-accent)]/40' : 'border-[var(--color-studio-border-strong)]'
+      }`}
     >
       {/* Draggable header */}
       <div
         onPointerDown={(e) => {
+          if ((e.target as HTMLElement).closest('button, label, input')) return;
           e.currentTarget.setPointerCapture(e.pointerId);
           dragRef.current = { startX: e.clientX, startY: e.clientY, origX: pos.x, origY: pos.y };
         }}
@@ -75,26 +145,37 @@ export function ReferenceWindow({ onPickColor, onClose }: ReferenceWindowProps) 
           Reference
         </div>
         <div className="flex items-center gap-0.5">
-          <button
-            type="button"
-            onClick={() => setPickMode((v) => !v)}
-            title="Pick color from reference"
-            className={`flex h-6 w-6 items-center justify-center rounded ${
-              pickMode
-                ? 'bg-[var(--color-studio-accent)]/25 text-[var(--color-studio-accent)]'
-                : 'text-[var(--color-studio-muted)] hover:text-[var(--color-studio-text)]'
-            }`}
-          >
-            <Pipette className="h-3 w-3" />
-          </button>
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            title="Change reference image"
-            className="flex h-6 w-6 items-center justify-center rounded text-[var(--color-studio-muted)] hover:text-[var(--color-studio-text)]"
+          {imgSrc && (
+            <>
+              <button
+                type="button"
+                onClick={() => setPickMode((v) => !v)}
+                title="Pick color from reference"
+                className={`flex h-6 w-6 items-center justify-center rounded ${
+                  pickMode
+                    ? 'bg-[var(--color-studio-accent)]/25 text-[var(--color-studio-accent)]'
+                    : 'text-[var(--color-studio-muted)] hover:text-[var(--color-studio-text)]'
+                }`}
+              >
+                <Pipette className="h-3 w-3" />
+              </button>
+              <button
+                type="button"
+                onClick={handleClear}
+                title="Remove reference image"
+                className="flex h-6 w-6 items-center justify-center rounded text-[var(--color-studio-muted)] hover:text-red-400"
+              >
+                <Trash2 className="h-3 w-3" />
+              </button>
+            </>
+          )}
+          <label
+            htmlFor="ref-image-input"
+            title="Add or change reference image"
+            className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-[var(--color-studio-muted)] hover:text-[var(--color-studio-text)]"
           >
             <ImagePlus className="h-3 w-3" />
-          </button>
+          </label>
           <button
             type="button"
             onClick={onClose}
@@ -107,10 +188,11 @@ export function ReferenceWindow({ onPickColor, onClose }: ReferenceWindowProps) 
       </div>
 
       <input
+        id="ref-image-input"
         ref={fileRef}
         type="file"
         accept="image/*"
-        className="hidden"
+        className="sr-only"
         onChange={(e) => {
           const f = e.target.files?.[0];
           if (f) handleFile(f);
@@ -119,7 +201,7 @@ export function ReferenceWindow({ onPickColor, onClose }: ReferenceWindowProps) 
       />
 
       {/* Image viewport */}
-      <div className="relative flex h-44 items-center justify-center overflow-hidden bg-black/40">
+      <div className="relative flex h-48 items-center justify-center overflow-hidden bg-black/40">
         {imgSrc ? (
           <img
             ref={imgRef}
@@ -134,14 +216,14 @@ export function ReferenceWindow({ onPickColor, onClose }: ReferenceWindowProps) 
             }}
           />
         ) : (
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            className="flex flex-col items-center gap-1.5 px-4 py-6 text-[11px] text-[var(--color-studio-muted)] hover:text-[var(--color-studio-text)]"
+          <label
+            htmlFor="ref-image-input"
+            className="flex h-full w-full cursor-pointer flex-col items-center justify-center gap-1.5 px-4 py-6 text-center text-[11px] text-[var(--color-studio-muted)] hover:bg-white/5 hover:text-[var(--color-studio-text)]"
           >
-            <ImagePlus className="h-6 w-6 text-[var(--color-studio-accent)]" />
-            Tap to load reference image
-          </button>
+            <ImagePlus className="h-7 w-7 text-[var(--color-studio-accent)]" />
+            <span className="font-medium">Tap to add reference image</span>
+            <span className="text-[10px] opacity-70">or drop / paste image</span>
+          </label>
         )}
       </div>
 
