@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Maximize2, Minus, Move, Plus } from 'lucide-react';
+import { Maximize2, Minus, Move, Plus, X } from 'lucide-react';
 import { BrushStrokeSession, snapStrokeToShape } from '../engine/brushEngine';
+import { drawLayerWithBlendMode } from '../engine/blendModes';
+import { LassoEraseIcon, LassoFillIcon, LassoSelectIcon } from './ToolIcons';
 import { hexToRgb, rgbToHex } from '../data/palettes';
 import {
   ArtFrameStyle,
@@ -43,6 +45,7 @@ interface CanvasWorkspaceProps {
   onCommitStroke: (layerId: string) => void;
   onBeforeStroke: (layerId: string) => void;
   onCancelStroke: (layerId: string) => void;
+  onSelectTool?: (tool: ToolType) => void;
   onShowToast?: (msg: string) => void;
 }
 
@@ -53,7 +56,8 @@ function floodFillCanvas(
   startX: number,
   startY: number,
   fillHex: string,
-  tolerance = 28
+  tolerance = 28,
+  sampleCtx?: CanvasRenderingContext2D
 ) {
   const x0 = Math.floor(startX);
   const y0 = Math.floor(startY);
@@ -61,14 +65,16 @@ function floodFillCanvas(
 
   const img = ctx.getImageData(0, 0, width, height);
   const data = img.data;
+  const sampleData = sampleCtx ? sampleCtx.getImageData(0, 0, width, height).data : data;
   const targetIdx = (y0 * width + x0) * 4;
-  const tr = data[targetIdx];
-  const tg = data[targetIdx + 1];
-  const tb = data[targetIdx + 2];
-  const ta = data[targetIdx + 3];
+  const tr = sampleData[targetIdx];
+  const tg = sampleData[targetIdx + 1];
+  const tb = sampleData[targetIdx + 2];
+  const ta = sampleData[targetIdx + 3];
 
   const fill = hexToRgb(fillHex);
   if (
+    !sampleCtx &&
     Math.abs(tr - fill.r) <= 2 &&
     Math.abs(tg - fill.g) <= 2 &&
     Math.abs(tb - fill.b) <= 2 &&
@@ -81,10 +87,10 @@ function floodFillCanvas(
   const stack: number[] = [x0, y0];
 
   const matches = (idx: number) => {
-    const dr = Math.abs(data[idx] - tr);
-    const dg = Math.abs(data[idx + 1] - tg);
-    const db = Math.abs(data[idx + 2] - tb);
-    const da = Math.abs(data[idx + 3] - ta);
+    const dr = Math.abs(sampleData[idx] - tr);
+    const dg = Math.abs(sampleData[idx + 1] - tg);
+    const db = Math.abs(sampleData[idx + 2] - tb);
+    const da = Math.abs(sampleData[idx + 3] - ta);
     return dr <= tolerance && dg <= tolerance && db <= tolerance && da <= tolerance;
   };
 
@@ -137,6 +143,7 @@ export function CanvasWorkspace({
   onCommitStroke,
   onBeforeStroke,
   onCancelStroke,
+  onSelectTool,
   onShowToast,
 }: CanvasWorkspaceProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -174,6 +181,38 @@ export function CanvasWorkspace({
     lassoPathRef.current = next;
     setLassoPath(next);
   }, []);
+
+  const clearLassoSelection = useCallback(
+    (notify = false) => {
+      const hadSelection = lassoPathRef.current.length > 0 || lassoClosed;
+      isLassoDrawingRef.current = false;
+      updateLassoPath([]);
+      setLassoClosed(false);
+      setLassoInverted(false);
+      if (notify && hadSelection) {
+        onShowToast?.('Selection cleared');
+      }
+    },
+    [lassoClosed, onShowToast, updateLassoPath]
+  );
+
+  // Escape or Ctrl/Cmd+D clears active lasso selection
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'Escape' && (lassoClosed || lassoPathRef.current.length > 0)) {
+        clearLassoSelection(true);
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'd') {
+        if (lassoClosed || lassoPathRef.current.length > 0) {
+          e.preventDefault();
+          clearLassoSelection(true);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [clearLassoSelection, lassoClosed]);
 
   // Auto-hide zoom percentage bar after zooming stops
   const [zoomBarVisible, setZoomBarVisible] = useState(false);
@@ -272,11 +311,7 @@ export function CanvasWorkspace({
       }
 
       if (clipped.length === 0) {
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, Math.min(1, base.opacity / 100));
-        ctx.globalCompositeOperation = base.blendMode === 'normal' ? 'source-over' : base.blendMode;
-        ctx.drawImage(baseSrc, 0, 0);
-        ctx.restore();
+        drawLayerWithBlendMode(ctx, baseSrc, base.opacity / 100, base.blendMode);
       } else {
         if (!clipBufferRef.current) {
           clipBufferRef.current = document.createElement('canvas');
@@ -303,11 +338,7 @@ export function CanvasWorkspace({
         }
         bctx.restore();
 
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, Math.min(1, base.opacity / 100));
-        ctx.globalCompositeOperation = base.blendMode === 'normal' ? 'source-over' : base.blendMode;
-        ctx.drawImage(buf, 0, 0);
-        ctx.restore();
+        drawLayerWithBlendMode(ctx, buf, base.opacity / 100, base.blendMode);
       }
 
       i = j;
@@ -583,7 +614,9 @@ export function CanvasWorkspace({
 
     if (activeTool === 'fill') {
       onBeforeStroke(activeLayerId);
-      floodFillCanvas(ctx, config.width, config.height, pt.x, pt.y, primaryColor);
+      const refMeta = layers.find((l) => l.referenceLayer && l.visible && l.id !== activeLayerId);
+      const refCtx = refMeta ? layerCanvasesRef.current.get(refMeta.id)?.getContext('2d') ?? undefined : undefined;
+      floodFillCanvas(ctx, config.width, config.height, pt.x, pt.y, primaryColor, 28, refCtx);
       composite();
       onCommitStroke(activeLayerId);
       return;
@@ -1186,57 +1219,120 @@ export function CanvasWorkspace({
         </div>
       )}
 
-      {/* Closed Lasso Action Bar */}
-      {lassoClosed && lassoPath.length >= 3 && (
+      {/* Unified Lasso Mode Bar (Select / Fill / Erase) + Selection Actions & Unselect */}
+      {(activeTool === 'lasso' ||
+        activeTool === 'lasso-fill' ||
+        activeTool === 'lasso-erase' ||
+        (lassoClosed && lassoPath.length >= 3)) && (
         <div
           onPointerDown={(e) => e.stopPropagation()}
-          className="absolute bottom-14 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-xl border border-[var(--color-studio-border-strong)] bg-[var(--color-studio-panel)]/95 p-1.5 shadow-2xl backdrop-blur-md"
+          className="absolute bottom-14 left-1/2 z-30 flex max-w-[calc(100vw-24px)] -translate-x-1/2 flex-wrap items-center justify-center gap-1 rounded-xl border border-[var(--color-studio-border-strong)] bg-[var(--color-studio-panel)]/95 p-1.5 shadow-2xl backdrop-blur-md"
         >
+          {/* Mode Switcher: Select / Fill / Erase */}
+          {onSelectTool && (
+            <div className="flex items-center gap-0.5 rounded-lg bg-[var(--color-studio-bg)]/80 p-0.5">
+              <button
+                type="button"
+                onClick={() => onSelectTool('lasso')}
+                title="Lasso Select"
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  activeTool === 'lasso'
+                    ? 'bg-[var(--color-studio-accent)] text-white shadow'
+                    : 'text-[var(--color-studio-muted)] hover:text-white'
+                }`}
+              >
+                <LassoSelectIcon className="h-3.5 w-3.5" />
+                Select
+              </button>
+              <button
+                type="button"
+                onClick={() => onSelectTool('lasso-fill')}
+                title="Lasso Fill"
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  activeTool === 'lasso-fill'
+                    ? 'bg-[var(--color-studio-accent)] text-white shadow'
+                    : 'text-[var(--color-studio-muted)] hover:text-white'
+                }`}
+              >
+                <LassoFillIcon className="h-3.5 w-3.5" />
+                Fill
+              </button>
+              <button
+                type="button"
+                onClick={() => onSelectTool('lasso-erase')}
+                title="Lasso Erase"
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  activeTool === 'lasso-erase'
+                    ? 'bg-red-500/80 text-white shadow'
+                    : 'text-[var(--color-studio-muted)] hover:text-white'
+                }`}
+              >
+                <LassoEraseIcon className="h-3.5 w-3.5" />
+                Erase
+              </button>
+            </div>
+          )}
+
+          {/* Selection Actions when a loop is closed */}
+          {lassoClosed && lassoPath.length >= 3 && (
+            <>
+              <div className="mx-0.5 h-5 w-px bg-[var(--color-studio-border)]" />
+              <button
+                type="button"
+                onClick={() => {
+                  applyLassoOperation(lassoPathRef.current, 'fill', lassoInverted);
+                  clearLassoSelection(false);
+                  onShowToast?.('Filled selection');
+                }}
+                className="rounded-lg bg-[var(--color-studio-accent)] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[var(--color-studio-accent-hover)]"
+              >
+                Fill
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  applyLassoOperation(lassoPathRef.current, 'erase', lassoInverted);
+                  clearLassoSelection(false);
+                  onShowToast?.('Erased selection');
+                }}
+                className="rounded-lg bg-red-500/20 px-2.5 py-1 text-[11px] font-semibold text-red-300 hover:bg-red-500/30"
+              >
+                Erase
+              </button>
+              <button
+                type="button"
+                onClick={() => setLassoInverted((v) => !v)}
+                className={`rounded-lg px-2 py-1 text-[11px] font-medium transition-colors ${
+                  lassoInverted
+                    ? 'bg-sky-500/25 text-sky-300 ring-1 ring-sky-400/50'
+                    : 'text-[var(--color-studio-text)] hover:bg-[var(--color-studio-surface)]'
+                }`}
+              >
+                {lassoInverted ? 'Inverted' : 'Invert'}
+              </button>
+              <button
+                type="button"
+                onClick={() => clearLassoSelection(true)}
+                className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-white/20"
+              >
+                Unselect
+              </button>
+            </>
+          )}
+
+          {/* Always allow exiting Lasso tool cleanly back to Brush */}
           <button
             type="button"
+            title={lassoClosed ? 'Deselect & Exit Lasso' : 'Exit Lasso Tool'}
+            aria-label="Exit Lasso Tool"
             onClick={() => {
-              applyLassoOperation(lassoPathRef.current, 'fill', lassoInverted);
-              updateLassoPath([]);
-              setLassoClosed(false);
-              setLassoInverted(false);
+              clearLassoSelection(false);
+              onSelectTool?.('brush');
+              onShowToast?.('Brush tool');
             }}
-            className="rounded-lg bg-[var(--color-studio-accent)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--color-studio-accent-hover)]"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-[var(--color-studio-muted)] hover:bg-[var(--color-studio-surface)] hover:text-white"
           >
-            Fill
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              applyLassoOperation(lassoPathRef.current, 'erase', lassoInverted);
-              updateLassoPath([]);
-              setLassoClosed(false);
-              setLassoInverted(false);
-            }}
-            className="rounded-lg bg-red-500/20 px-3 py-1.5 text-xs font-semibold text-red-300 hover:bg-red-500/30"
-          >
-            Erase
-          </button>
-          <button
-            type="button"
-            onClick={() => setLassoInverted((v) => !v)}
-            className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
-              lassoInverted
-                ? 'bg-sky-500/25 text-sky-300 ring-1 ring-sky-400/50'
-                : 'text-[var(--color-studio-text)] hover:bg-[var(--color-studio-surface)]'
-            }`}
-          >
-            {lassoInverted ? 'Inverted' : 'Invert'}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              updateLassoPath([]);
-              setLassoClosed(false);
-              setLassoInverted(false);
-            }}
-            className="rounded-lg px-2.5 py-1.5 text-xs text-[var(--color-studio-muted)] hover:bg-[var(--color-studio-surface)] hover:text-white"
-          >
-            Clear
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
       )}

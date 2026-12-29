@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { FlipHorizontal2, ImagePlus, Move, Pipette, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { FlipHorizontal2, ImagePlus, Loader2, Move, Pipette, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { rgbToHex } from '../data/palettes';
 import { loadReferenceBlob, saveReferenceBlob } from '../engine/storage';
 
@@ -8,54 +8,88 @@ interface ReferenceWindowProps {
   onClose: () => void;
 }
 
+/** Downscale huge camera photos before storing in IndexedDB so persistence never fails */
+async function normalizeReferenceDataUrl(dataUrl: string): Promise<{ url: string; blob: Blob | null }> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 1600;
+      const w = img.naturalWidth || img.width;
+      const h = img.naturalHeight || img.height;
+      if (w <= maxDim && h <= maxDim) {
+        resolve({ url: dataUrl, blob: null });
+        return;
+      }
+      const scale = maxDim / Math.max(w, h);
+      const nw = Math.max(1, Math.round(w * scale));
+      const nh = Math.max(1, Math.round(h * scale));
+      const c = document.createElement('canvas');
+      c.width = nw;
+      c.height = nh;
+      const ctx = c.getContext('2d');
+      if (!ctx) {
+        resolve({ url: dataUrl, blob: null });
+        return;
+      }
+      ctx.drawImage(img, 0, 0, nw, nh);
+      const resizedUrl = c.toDataURL('image/jpeg', 0.9);
+      c.toBlob((b) => resolve({ url: resizedUrl, blob: b }), 'image/jpeg', 0.9);
+    };
+    img.onerror = () => resolve({ url: dataUrl, blob: null });
+    img.src = dataUrl;
+  });
+}
+
 export function ReferenceWindow({ onPickColor, onClose }: ReferenceWindowProps) {
   const [imgSrc, setImgSrc] = useState<string | null>(null);
-  const [pos, setPos] = useState({ x: 56, y: 64 });
+  const [pos, setPos] = useState(() => ({
+    x: Math.max(12, Math.min(window.innerWidth - 268, 56)),
+    y: Math.max(52, Math.min(window.innerHeight - 320, 64)),
+  }));
   const [size, setSize] = useState({ w: 250, h: 240 });
   const [refZoom, setRefZoom] = useState(1);
   const [flipped, setFlipped] = useState(false);
   const [opacity, setOpacity] = useState(100);
   const [pickMode, setPickMode] = useState(false);
   const [dragOver, setDragOver] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const headerInputId = useId();
+  const emptyInputId = useId();
 
   const imgRef = useRef<HTMLImageElement | null>(null);
   const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
   const resizeRef = useRef<{ startX: number; startY: number; origW: number; origH: number } | null>(null);
   const currentUrlRef = useRef<string | null>(null);
 
-  const setObjectUrl = (blob: Blob | null) => {
+  const clearCurrentBlobUrl = () => {
     if (currentUrlRef.current && currentUrlRef.current.startsWith('blob:')) {
       URL.revokeObjectURL(currentUrlRef.current);
     }
     currentUrlRef.current = null;
-    if (blob) {
-      const url = URL.createObjectURL(blob);
-      currentUrlRef.current = url;
-      setImgSrc(url);
-    } else {
-      setImgSrc(null);
-    }
   };
 
-  // Restore last reference image from IndexedDB
+  // Restore last reference image from IndexedDB using Data URL (safe across Android WebViews)
   useEffect(() => {
     let active = true;
     loadReferenceBlob()
       .then((blob) => {
-        if (active && blob) {
-          setObjectUrl(blob);
-        }
+        if (!active || !blob) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (active && typeof reader.result === 'string') {
+            setImgSrc(reader.result);
+          }
+        };
+        reader.readAsDataURL(blob);
       })
       .catch(() => {
         // ignore load errors
       });
     return () => {
       active = false;
-      if (currentUrlRef.current && currentUrlRef.current.startsWith('blob:')) {
-        URL.revokeObjectURL(currentUrlRef.current);
-        currentUrlRef.current = null;
-      }
+      clearCurrentBlobUrl();
     };
   }, []);
 
@@ -81,21 +115,24 @@ export function ReferenceWindow({ onPickColor, onClose }: ReferenceWindowProps) 
   const handleFile = (file: File) => {
     setUploadError(null);
     if (!file) return;
-    // Use FileReader data URL as ultra-reliable preview across mobile WebViews & desktop
+    setLoading(true);
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       if (typeof reader.result === 'string') {
-        if (currentUrlRef.current && currentUrlRef.current.startsWith('blob:')) {
-          URL.revokeObjectURL(currentUrlRef.current);
-          currentUrlRef.current = null;
-        }
-        setImgSrc(reader.result);
+        clearCurrentBlobUrl();
+        const { url, blob } = await normalizeReferenceDataUrl(reader.result);
+        setImgSrc(url);
         setRefZoom(1);
         setFlipped(false);
-        void saveReferenceBlob(file);
+        setLoading(false);
+        void saveReferenceBlob(blob ?? file);
+      } else {
+        setLoading(false);
+        setUploadError('Could not read that image. Please try another file.');
       }
     };
     reader.onerror = () => {
+      setLoading(false);
       setUploadError('Could not read that image. Please try another file.');
     };
     reader.readAsDataURL(file);
@@ -108,7 +145,8 @@ export function ReferenceWindow({ onPickColor, onClose }: ReferenceWindowProps) 
   };
 
   const handleClear = () => {
-    setObjectUrl(null);
+    clearCurrentBlobUrl();
+    setImgSrc(null);
     setUploadError(null);
     void saveReferenceBlob(null);
   };
@@ -160,7 +198,7 @@ export function ReferenceWindow({ onPickColor, onClose }: ReferenceWindowProps) 
       {/* Draggable header */}
       <div
         onPointerDown={(e) => {
-          if ((e.target as HTMLElement).closest('button, input')) return;
+          if ((e.target as HTMLElement).closest('button, input, label')) return;
           e.currentTarget.setPointerCapture(e.pointerId);
           dragRef.current = { startX: e.clientX, startY: e.clientY, origX: pos.x, origY: pos.y };
         }}
@@ -205,21 +243,22 @@ export function ReferenceWindow({ onPickColor, onClose }: ReferenceWindowProps) 
               </button>
             </>
           )}
-          {/* Direct transparent file input overlay so every mobile/desktop tap opens picker reliably */}
-          <div
+          {/* Reliable label+sr-only file picker for mobile WebView & desktop */}
+          <input
+            id={headerInputId}
+            type="file"
+            accept="image/*"
+            aria-label="Choose reference image"
+            onChange={handleFileChange}
+            className="sr-only"
+          />
+          <label
+            htmlFor={headerInputId}
             title="Add or change reference image"
-            className="relative flex h-6 w-6 items-center justify-center overflow-hidden rounded text-[var(--color-studio-muted)] hover:bg-white/10 hover:text-[var(--color-studio-text)]"
+            className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-[var(--color-studio-muted)] hover:bg-white/10 hover:text-[var(--color-studio-text)]"
           >
-            <ImagePlus className="pointer-events-none h-3.5 w-3.5" />
-            <input
-              type="file"
-              accept="image/*"
-              aria-label="Choose reference image"
-              onChange={handleFileChange}
-              onClick={(e) => e.stopPropagation()}
-              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-            />
-          </div>
+            <ImagePlus className="h-3.5 w-3.5" />
+          </label>
           <button
             type="button"
             onClick={onClose}
@@ -236,12 +275,21 @@ export function ReferenceWindow({ onPickColor, onClose }: ReferenceWindowProps) 
         style={{ height: size.h }}
         className="relative flex items-center justify-center overflow-hidden bg-black/45"
       >
-        {imgSrc ? (
+        {loading ? (
+          <div className="flex flex-col items-center gap-2 text-[11px] text-[var(--color-studio-muted)]">
+            <Loader2 className="h-6 w-6 animate-spin text-[var(--color-studio-accent)]" />
+            <span>Loading image...</span>
+          </div>
+        ) : imgSrc ? (
           <img
             ref={imgRef}
             src={imgSrc}
             alt="Reference"
             onClick={handleSampleImage}
+            onError={() => {
+              setImgSrc(null);
+              setUploadError('Image could not be displayed. Try a PNG or JPG.');
+            }}
             className={`max-h-full max-w-full object-contain transition-transform ${
               pickMode ? 'cursor-crosshair' : ''
             }`}
@@ -250,24 +298,29 @@ export function ReferenceWindow({ onPickColor, onClose }: ReferenceWindowProps) 
             }}
           />
         ) : (
-          <div className="relative flex h-full w-full flex-col items-center justify-center gap-1.5 px-4 py-6 text-center text-[11px] text-[var(--color-studio-muted)] hover:bg-white/5 hover:text-[var(--color-studio-text)]">
-            <ImagePlus className="pointer-events-none h-8 w-8 text-[var(--color-studio-accent)]" />
-            <span className="pointer-events-none font-medium">Tap to add reference image</span>
-            <span className="pointer-events-none text-[10px] opacity-70">or drag &amp; drop / paste</span>
-            {uploadError && (
-              <span className="pointer-events-none mt-1 text-[10px] text-red-400">
-                {uploadError}
-              </span>
-            )}
+          <>
             <input
+              id={emptyInputId}
               type="file"
               accept="image/*"
               aria-label="Add reference image"
               onChange={handleFileChange}
-              onClick={(e) => e.stopPropagation()}
-              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+              className="sr-only"
             />
-          </div>
+            <label
+              htmlFor={emptyInputId}
+              className="flex h-full w-full cursor-pointer flex-col items-center justify-center gap-1.5 px-4 py-6 text-center text-[11px] text-[var(--color-studio-muted)] hover:bg-white/5 hover:text-[var(--color-studio-text)]"
+            >
+              <ImagePlus className="h-8 w-8 text-[var(--color-studio-accent)]" />
+              <span className="font-medium">Tap to add reference image</span>
+              <span className="text-[10px] opacity-70">or drag &amp; drop / paste</span>
+              {uploadError && (
+                <span className="mt-1 text-[10px] text-red-400">
+                  {uploadError}
+                </span>
+              )}
+            </label>
+          </>
         )}
       </div>
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import jsQR from 'jsqr';
 import {
   AlertCircle,
@@ -21,6 +21,7 @@ import {
   runBrushFileImportPipeline,
   runQrBrushImportPipeline,
   runQrTextImportPipeline,
+  tryNativeQrDetect,
 } from '../engine/qrBrushEngine';
 import { renderBrushPreview } from '../engine/brushEngine';
 import { BrushPreset } from '../types/paint';
@@ -53,20 +54,26 @@ export function QrImportModal({ activeBrush, onImportBrushes, onClose }: QrImpor
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
 
+  const qrInputId = useId();
+  const brushInputId = useId();
+
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const scanRafRef = useRef<number | null>(null);
+  const scanTimerRef = useRef<number | null>(null);
 
   const exportPayload = encodeBrushToIpbzPayload(activeBrush);
 
   const stopCamera = () => {
-    if (scanRafRef.current !== null) {
-      window.cancelAnimationFrame(scanRafRef.current);
-      scanRafRef.current = null;
+    if (scanTimerRef.current !== null) {
+      window.clearTimeout(scanTimerRef.current);
+      scanTimerRef.current = null;
     }
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
     }
     setCameraActive(false);
   };
@@ -80,6 +87,71 @@ export function QrImportModal({ activeBrush, onImportBrushes, onClose }: QrImpor
   useEffect(() => {
     if (tab !== 'qr') stopCamera();
   }, [tab]);
+
+  // Attach MediaStream & start reliable scan loop once <video> has actually mounted
+  useEffect(() => {
+    if (!cameraActive || !streamRef.current) return;
+    const video = videoRef.current;
+    if (!video) return;
+
+    let cancelled = false;
+    video.srcObject = streamRef.current;
+    video.play().catch(() => {
+      // autoplay might need a moment on some mobile browsers
+    });
+
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+    const scanOnce = async () => {
+      if (cancelled || !streamRef.current || !videoRef.current) return;
+      const v = videoRef.current;
+      if (v.readyState >= 2 && v.videoWidth > 0 && ctx) {
+        // 1. Try native BarcodeDetector first (Android Chrome / Chromium)
+        const nativeFound = await tryNativeQrDetect(v);
+        if (nativeFound) {
+          stopCamera();
+          setBusy(true);
+          const res = await runQrTextImportPipeline(nativeFound);
+          setResult(res);
+          setBusy(false);
+          return;
+        }
+
+        // 2. Fallback to jsQR
+        canvas.width = Math.min(720, v.videoWidth);
+        canvas.height = Math.round((canvas.width / v.videoWidth) * v.videoHeight);
+        ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+        const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const found = jsQR(img.data, canvas.width, canvas.height, { inversionAttempts: 'attemptBoth' });
+        if (found?.data) {
+          stopCamera();
+          setBusy(true);
+          const res = await runQrTextImportPipeline(found.data);
+          setResult(res);
+          setBusy(false);
+          return;
+        }
+      }
+      if (!cancelled) {
+        scanTimerRef.current = window.setTimeout(() => {
+          void scanOnce();
+        }, 160);
+      }
+    };
+
+    scanTimerRef.current = window.setTimeout(() => {
+      void scanOnce();
+    }, 220);
+
+    return () => {
+      cancelled = true;
+      if (scanTimerRef.current !== null) {
+        window.clearTimeout(scanTimerRef.current);
+        scanTimerRef.current = null;
+      }
+    };
+  }, [cameraActive]);
 
   // Generate a real scannable QR code image for the Export tab
   useEffect(() => {
@@ -102,50 +174,33 @@ export function QrImportModal({ activeBrush, onImportBrushes, onClose }: QrImpor
     setCameraError(null);
     setResult(null);
     if (!navigator.mediaDevices?.getUserMedia) {
-      setCameraError('Camera is not available on this device/browser. Upload a QR image instead.');
+      setCameraError(
+        window.isSecureContext
+          ? 'Camera is not available on this device/browser. Upload a QR image instead.'
+          : 'Camera requires HTTPS. Upload a QR image instead.'
+      );
       return;
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' } },
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
+        audio: false,
       });
       streamRef.current = stream;
       setCameraActive(true);
-      window.requestAnimationFrame(() => {
-        const video = videoRef.current;
-        if (!video) return;
-        video.srcObject = stream;
-        void video.play();
-        const canvas = document.createElement('canvas');
-        const ctx = canvas.getContext('2d', { willReadFrequently: true });
-        const tick = async () => {
-          if (!streamRef.current || !videoRef.current) return;
-          const v = videoRef.current;
-          if (v.readyState === v.HAVE_ENOUGH_DATA && v.videoWidth > 0 && ctx) {
-            canvas.width = Math.min(640, v.videoWidth);
-            canvas.height = Math.round((canvas.width / v.videoWidth) * v.videoHeight);
-            ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
-            const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            const found = jsQR(img.data, canvas.width, canvas.height, { inversionAttempts: 'attemptBoth' });
-            if (found?.data) {
-              stopCamera();
-              setBusy(true);
-              const res = await runQrTextImportPipeline(found.data);
-              setResult(res);
-              setBusy(false);
-              return;
-            }
-          }
-          scanRafRef.current = window.requestAnimationFrame(() => {
-            void tick();
-          });
-        };
-        scanRafRef.current = window.requestAnimationFrame(() => {
-          void tick();
-        });
-      });
-    } catch {
-      setCameraError('Camera permission denied. Please allow camera access or upload a QR image.');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (/denied|permission/i.test(msg)) {
+        setCameraError('Camera permission denied. Allow camera access or choose a QR image.');
+      } else if (/notfound|device/i.test(msg)) {
+        setCameraError('No camera found on this device. Please choose a QR image instead.');
+      } else {
+        setCameraError('Could not start camera. Please choose a QR image instead.');
+      }
       stopCamera();
     }
   };
@@ -160,8 +215,19 @@ export function QrImportModal({ activeBrush, onImportBrushes, onClose }: QrImpor
       if (typeof reader.result === 'string') setQrPreviewUrl(reader.result);
     };
     reader.readAsDataURL(file);
-    const res = await runQrBrushImportPipeline(file);
-    setResult(res);
+    try {
+      const res = await runQrBrushImportPipeline(file);
+      setResult(res);
+    } catch {
+      setResult({
+        success: false,
+        format: 'unknown',
+        brushes: [],
+        steps: [],
+        rawSummary: 'Read error',
+        error: 'Could not read that image. Try a PNG/JPG screenshot of the QR code.',
+      });
+    }
     setBusy(false);
   };
 
@@ -261,6 +327,7 @@ export function QrImportModal({ activeBrush, onImportBrushes, onClose }: QrImpor
                 <div className="relative overflow-hidden rounded-xl border border-[var(--color-studio-accent)] bg-black">
                   <video
                     ref={videoRef}
+                    autoPlay
                     playsInline
                     muted
                     className="h-56 w-full object-cover"
@@ -309,23 +376,28 @@ export function QrImportModal({ activeBrush, onImportBrushes, onClose }: QrImpor
                     Upload a QR code image or scan with camera
                   </div>
                   <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
-                    {/* Direct transparent file input overlay so mobile browsers ALWAYS open picker */}
-                    <div className="relative inline-flex items-center gap-1.5 overflow-hidden rounded-lg bg-[var(--color-studio-accent)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--color-studio-accent-hover)]">
-                      {busy ? <Loader2 className="pointer-events-none h-3.5 w-3.5 animate-spin" /> : <Upload className="pointer-events-none h-3.5 w-3.5" />}
-                      <span className="pointer-events-none">{busy ? 'Reading QR...' : 'Choose QR Image'}</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        disabled={busy}
-                        aria-label="Choose QR image"
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (f) void handleQrFile(f);
-                          e.target.value = '';
-                        }}
-                        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                      />
-                    </div>
+                    {/* label+sr-only pattern works reliably across Android WebView, iOS & desktop */}
+                    <input
+                      id={qrInputId}
+                      type="file"
+                      accept="image/*"
+                      disabled={busy}
+                      className="sr-only"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) void handleQrFile(f);
+                        e.target.value = '';
+                      }}
+                    />
+                    <label
+                      htmlFor={qrInputId}
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--color-studio-accent)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--color-studio-accent-hover)] ${
+                        busy ? 'pointer-events-none opacity-60' : ''
+                      }`}
+                    >
+                      {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+                      <span>{busy ? 'Reading QR...' : 'Choose QR Image'}</span>
+                    </label>
                     <button
                       type="button"
                       disabled={busy}
@@ -362,21 +434,26 @@ export function QrImportModal({ activeBrush, onImportBrushes, onClose }: QrImpor
                 <code className="text-[var(--color-studio-text)]">.json</code>
               </div>
               {/* No restrictive accept attr so Android file picker never greys out custom extensions */}
-              <div className="relative mt-1 inline-flex items-center gap-1.5 overflow-hidden rounded-lg bg-[var(--color-studio-accent)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--color-studio-accent-hover)]">
-                {busy ? <Loader2 className="pointer-events-none h-3.5 w-3.5 animate-spin" /> : <FileUp className="pointer-events-none h-3.5 w-3.5" />}
-                <span className="pointer-events-none">{busy ? 'Importing...' : 'Choose Brush File'}</span>
-                <input
-                  type="file"
-                  disabled={busy}
-                  aria-label="Choose brush file"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) void handleBrushFile(f);
-                    e.target.value = '';
-                  }}
-                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                />
-              </div>
+              <input
+                id={brushInputId}
+                type="file"
+                disabled={busy}
+                className="sr-only"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void handleBrushFile(f);
+                  e.target.value = '';
+                }}
+              />
+              <label
+                htmlFor={brushInputId}
+                className={`mt-1 inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--color-studio-accent)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--color-studio-accent-hover)] ${
+                  busy ? 'pointer-events-none opacity-60' : ''
+                }`}
+              >
+                {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileUp className="h-3.5 w-3.5" />}
+                <span>{busy ? 'Importing...' : 'Choose Brush File'}</span>
+              </label>
             </div>
           )}
 
@@ -389,7 +466,7 @@ export function QrImportModal({ activeBrush, onImportBrushes, onClose }: QrImpor
                 value={pasteText}
                 onChange={(e) => setPasteText(e.target.value)}
                 rows={4}
-                placeholder="IPBZ:... or { &quot;name&quot;: &quot;My Brush&quot;, ... }"
+                placeholder='IPBZ:... or { "name": "My Brush", ... }'
                 className="w-full rounded-lg bg-[var(--color-studio-surface)] p-2.5 font-mono text-[11px] text-[var(--color-studio-text)] outline-none ring-1 ring-[var(--color-studio-border)] focus:ring-[var(--color-studio-accent)]"
               />
               <div className="flex items-center justify-between gap-2">

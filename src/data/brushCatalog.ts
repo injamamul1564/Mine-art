@@ -3,6 +3,7 @@ import {
   BrushBlendMode,
   BrushCategory,
   BrushPreset,
+  BrushRenderingMode,
   BrushSettings,
   NibType,
   PressurePoint,
@@ -95,6 +96,7 @@ export function createBaseSettings(): BrushSettings {
     },
     render: {
       blendMode: 'normal',
+      renderingMode: 'intense-blending',
       strongBlend: false,
       blendAmount: 1,
       edgeBlendEnabled: false,
@@ -104,6 +106,12 @@ export function createBaseSettings(): BrushSettings {
       wetEdgeEnabled: false,
       wetEdgeStrength: 60,
       wetEdgeDepth: 60,
+      burntEdgesEnabled: false,
+      burntEdges: 0,
+      luminanceBlending: false,
+      wetAttack: 0,
+      wetGrade: 0,
+      hasDualBrush: false,
       colorMixingEnabled: false,
       colorMixingMix: 50,
       colorMixingStretch: 50,
@@ -220,8 +228,15 @@ interface RawProcraftBrush {
   };
   render: {
     blendMode: string;
+    renderingMode?: string;
     wetEdgeEnabled: boolean;
     wetEdgeStrength: number;
+    burntEdgesEnabled?: boolean;
+    burntEdges?: number;
+    luminanceBlending?: boolean;
+    wetAttack?: number;
+    wetGrade?: number;
+    hasDualBrush?: boolean;
     colorMixingEnabled: boolean;
     colorMixingMix: number;
     colorMixingStretch: number;
@@ -316,8 +331,15 @@ function buildPreset(raw: RawProcraftBrush): BrushPreset {
       render: {
         ...base.render,
         blendMode: raw.render.blendMode as BrushBlendMode,
+        renderingMode: (raw.render.renderingMode ?? 'intense-blending') as BrushRenderingMode,
         wetEdgeEnabled: raw.render.wetEdgeEnabled,
         wetEdgeStrength: raw.render.wetEdgeStrength,
+        burntEdgesEnabled: raw.render.burntEdgesEnabled ?? false,
+        burntEdges: raw.render.burntEdges ?? 0,
+        luminanceBlending: raw.render.luminanceBlending ?? false,
+        wetAttack: raw.render.wetAttack ?? 0,
+        wetGrade: raw.render.wetGrade ?? 0,
+        hasDualBrush: raw.render.hasDualBrush ?? false,
         colorMixingEnabled: raw.render.colorMixingEnabled,
         colorMixingMix: raw.render.colorMixingMix,
         colorMixingStretch: raw.render.colorMixingStretch,

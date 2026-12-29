@@ -33,6 +33,7 @@ import { QrImportModal } from './components/QrImportModal';
 import { ReferenceWindow } from './components/ReferenceWindow';
 import { LassoEraseIcon, LassoFillIcon, LassoSelectIcon } from './components/ToolIcons';
 import { ART_FRAMES, renderFramedExport } from './engine/frameRenderer';
+import { drawLayerWithBlendMode } from './engine/blendModes';
 import {
   deleteArtworkFromMemory,
   loadArtworkFromMemory,
@@ -44,6 +45,7 @@ import {
   ArtFrameStyle,
   BrushBlendMode,
   BrushPreset,
+  BrushRenderingMode,
   CanvasConfig,
   ColorPalette,
   EyedropperSettings,
@@ -566,11 +568,7 @@ export default function App() {
 
     const ctx = botC.getContext('2d');
     if (ctx) {
-      ctx.save();
-      ctx.globalAlpha = top.opacity / 100;
-      ctx.globalCompositeOperation = top.blendMode === 'normal' ? 'source-over' : top.blendMode;
-      ctx.drawImage(topC, 0, 0);
-      ctx.restore();
+      drawLayerWithBlendMode(ctx, topC, top.opacity / 100, top.blendMode);
     }
     layerCanvasesRef.current.delete(top.id);
     const thumb = renderThumbnail(botC);
@@ -615,12 +613,114 @@ export default function App() {
     setCompositeTrigger((v) => v + 1);
   };
 
-  const handleClearActiveLayer = () => {
-    const c = layerCanvasesRef.current.get(activeLayerId);
+  const handleClearLayer = (layerId: string) => {
+    const c = layerCanvasesRef.current.get(layerId);
     if (!c) return;
-    handleBeforeStroke(activeLayerId);
+    handleBeforeStroke(layerId);
     c.getContext('2d')?.clearRect(0, 0, c.width, c.height);
-    handleCommitStroke(activeLayerId);
+    handleCommitStroke(layerId);
+    showToast('Layer cleared');
+  };
+
+  const handleClearActiveLayer = () => handleClearLayer(activeLayerId);
+
+  const handleFillLayer = (layerId: string) => {
+    const meta = layers.find((l) => l.id === layerId);
+    const c = layerCanvasesRef.current.get(layerId);
+    if (!meta || !c || meta.locked) return;
+    const ctx = c.getContext('2d');
+    if (!ctx) return;
+    handleBeforeStroke(layerId);
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = meta.alphaLock ? 'source-atop' : 'source-over';
+    ctx.fillStyle = primaryColor;
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.restore();
+    handleCommitStroke(layerId);
+    showToast('Layer filled');
+  };
+
+  const handleInvertLayer = (layerId: string) => {
+    const meta = layers.find((l) => l.id === layerId);
+    const c = layerCanvasesRef.current.get(layerId);
+    if (!meta || !c || meta.locked) return;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return;
+    handleBeforeStroke(layerId);
+    const img = ctx.getImageData(0, 0, c.width, c.height);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] === 0) continue;
+      d[i] = 255 - d[i];
+      d[i + 1] = 255 - d[i + 1];
+      d[i + 2] = 255 - d[i + 2];
+    }
+    ctx.putImageData(img, 0, 0);
+    handleCommitStroke(layerId);
+    showToast('Layer inverted');
+  };
+
+  const handleFlattenAll = () => {
+    if (layers.length <= 1) return;
+    const out = createLayerCanvas(canvasConfig.width, canvasConfig.height);
+    const ctx = out.getContext('2d')!;
+    let i = 0;
+    while (i < layers.length) {
+      const base = layers[i];
+      if (!base.visible) {
+        i++;
+        while (i < layers.length && layers[i].clippingMask) i++;
+        continue;
+      }
+      const baseSrc = layerCanvasesRef.current.get(base.id);
+      if (!baseSrc) {
+        i++;
+        continue;
+      }
+      const clipped: LayerMeta[] = [];
+      let j = i + 1;
+      while (j < layers.length && layers[j].clippingMask) {
+        if (layers[j].visible) clipped.push(layers[j]);
+        j++;
+      }
+      if (clipped.length === 0) {
+        drawLayerWithBlendMode(ctx, baseSrc, base.opacity / 100, base.blendMode);
+      } else {
+        const buf = createLayerCanvas(canvasConfig.width, canvasConfig.height);
+        const bctx = buf.getContext('2d')!;
+        bctx.drawImage(baseSrc, 0, 0);
+        for (const cl of clipped) {
+          const clSrc = layerCanvasesRef.current.get(cl.id);
+          if (!clSrc) continue;
+          bctx.save();
+          bctx.globalAlpha = cl.opacity / 100;
+          bctx.globalCompositeOperation = 'source-atop';
+          bctx.drawImage(clSrc, 0, 0);
+          bctx.restore();
+        }
+        drawLayerWithBlendMode(ctx, buf, base.opacity / 100, base.blendMode);
+      }
+      i = j;
+    }
+    const newId = `layer-${Date.now()}`;
+    layerCanvasesRef.current.clear();
+    layerCanvasesRef.current.set(newId, out);
+    setLayers([
+      {
+        id: newId,
+        name: 'Flattened Layer',
+        visible: true,
+        opacity: 100,
+        blendMode: 'normal',
+        alphaLock: false,
+        locked: false,
+        thumbnail: renderThumbnail(out),
+      },
+    ]);
+    setActiveLayerId(newId);
+    setCompositeTrigger((v) => v + 1);
+    showToast('Flattened all layers');
   };
 
   const handleImportImage = (file: File) => {
@@ -682,11 +782,7 @@ export default function App() {
         j++;
       }
       if (clipped.length === 0) {
-        ctx.save();
-        ctx.globalAlpha = base.opacity / 100;
-        ctx.globalCompositeOperation = base.blendMode === 'normal' ? 'source-over' : base.blendMode;
-        ctx.drawImage(baseSrc, 0, 0);
-        ctx.restore();
+        drawLayerWithBlendMode(ctx, baseSrc, base.opacity / 100, base.blendMode);
       } else {
         const buf = createLayerCanvas(canvasConfig.width, canvasConfig.height);
         const bctx = buf.getContext('2d')!;
@@ -700,11 +796,7 @@ export default function App() {
           bctx.drawImage(clSrc, 0, 0);
           bctx.restore();
         }
-        ctx.save();
-        ctx.globalAlpha = base.opacity / 100;
-        ctx.globalCompositeOperation = base.blendMode === 'normal' ? 'source-over' : base.blendMode;
-        ctx.drawImage(buf, 0, 0);
-        ctx.restore();
+        drawLayerWithBlendMode(ctx, buf, base.opacity / 100, base.blendMode);
       }
       i = j;
     }
@@ -1311,6 +1403,40 @@ export default function App() {
                 </select>
               </div>
 
+              <div className="flex items-center justify-between gap-2 text-[10px]">
+                <span className="text-[var(--color-studio-muted)]">Render Mode</span>
+                <select
+                  value={activeBrush.settings.render.renderingMode}
+                  onChange={(e) =>
+                    handleSaveBrush({
+                      ...activeBrush,
+                      settings: {
+                        ...activeBrush.settings,
+                        render: {
+                          ...activeBrush.settings.render,
+                          renderingMode: e.target.value as BrushRenderingMode,
+                        },
+                      },
+                    })
+                  }
+                  aria-label="Brush rendering mode"
+                  className="rounded bg-[var(--color-studio-surface)] px-1.5 py-0.5 text-[10px] text-[var(--color-studio-text)] outline-none ring-1 ring-[var(--color-studio-border)]"
+                >
+                  <option value="light-glaze" className="bg-[#181b20]">Light Glaze</option>
+                  <option value="uniform-glaze" className="bg-[#181b20]">Uniform Glaze</option>
+                  <option value="intense-glaze" className="bg-[#181b20]">Intense Glaze</option>
+                  <option value="heavy-glaze" className="bg-[#181b20]">Heavy Glaze</option>
+                  <option value="uniform-blending" className="bg-[#181b20]">Uniform Blending</option>
+                  <option value="intense-blending" className="bg-[#181b20]">Intense Blending</option>
+                </select>
+              </div>
+
+              {activeBrush.settings.render.hasDualBrush && (
+                <div className="rounded bg-[var(--color-studio-accent)]/15 px-2 py-0.5 text-[9px] font-medium text-[var(--color-studio-accent)]">
+                  Dual-Brush Preset (Procraft)
+                </div>
+              )}
+
               {(
                 [
                   [
@@ -1563,11 +1689,11 @@ export default function App() {
                 Pan
               </button>
 
-              {/* Lasso Tools */}
+              {/* Lasso Tools (tap active tool again to deselect back to Brush) */}
               <button
                 type="button"
                 onClick={() => {
-                  setActiveTool('lasso');
+                  setActiveTool(activeTool === 'lasso' ? 'brush' : 'lasso');
                   setActivePopover('none');
                 }}
                 className={`col-span-2 flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${
@@ -1582,7 +1708,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => {
-                  setActiveTool('lasso-fill');
+                  setActiveTool(activeTool === 'lasso-fill' ? 'brush' : 'lasso-fill');
                   setActivePopover('none');
                 }}
                 className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-medium transition-colors ${
@@ -1597,7 +1723,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => {
-                  setActiveTool('lasso-erase');
+                  setActiveTool(activeTool === 'lasso-erase' ? 'brush' : 'lasso-erase');
                   setActivePopover('none');
                 }}
                 className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-medium transition-colors ${
@@ -1757,6 +1883,10 @@ export default function App() {
               onDuplicateLayer={handleDuplicateLayer}
               onDeleteLayer={handleDeleteLayer}
               onMergeDown={handleMergeDown}
+              onFlattenAll={handleFlattenAll}
+              onFillLayer={handleFillLayer}
+              onClearLayer={handleClearLayer}
+              onInvertLayer={handleInvertLayer}
               onMoveLayer={handleMoveLayer}
               onReorderLayers={handleReorderLayers}
               onUpdateLayer={handleUpdateLayer}
@@ -2044,6 +2174,7 @@ export default function App() {
           onBeforeStroke={handleBeforeStroke}
           onCancelStroke={handleCancelStroke}
           onCommitStroke={handleCommitStroke}
+          onSelectTool={setActiveTool}
           onShowToast={showToast}
         />
       </div>

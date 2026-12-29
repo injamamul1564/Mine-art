@@ -12,20 +12,39 @@ export type ToolType =
 export type LayerBlendMode =
   | 'normal'
   | 'multiply'
-  | 'screen'
-  | 'overlay'
   | 'darken'
-  | 'lighten'
-  | 'color-dodge'
+  | 'shade'
   | 'color-burn'
-  | 'hard-light'
+  | 'linear-burn'
+  | 'darker-color'
+  | 'lighten'
+  | 'screen'
+  | 'color-dodge'
+  | 'add'
+  | 'lighter-color'
+  | 'overlay'
   | 'soft-light'
+  | 'hard-light'
+  | 'vivid-light'
+  | 'linear-light'
+  | 'pin-light'
+  | 'hard-mix'
   | 'difference'
   | 'exclusion'
+  | 'subtract'
+  | 'divide'
   | 'hue'
   | 'saturation'
   | 'color'
   | 'luminosity';
+
+export type BrushRenderingMode =
+  | 'light-glaze'
+  | 'uniform-glaze'
+  | 'intense-glaze'
+  | 'heavy-glaze'
+  | 'uniform-blending'
+  | 'intense-blending';
 
 export type BrushBlendMode =
   | 'normal'
@@ -168,6 +187,7 @@ export interface BrushSettings {
   // [TAB: Render]
   render: {
     blendMode: BrushBlendMode;
+    renderingMode: BrushRenderingMode;
     strongBlend: boolean;
     blendAmount: number; // 0..1
     edgeBlendEnabled: boolean;
@@ -177,6 +197,12 @@ export interface BrushSettings {
     wetEdgeEnabled: boolean;
     wetEdgeStrength: number; // 0..100
     wetEdgeDepth: number; // 0..100
+    burntEdgesEnabled: boolean;
+    burntEdges: number; // 0..100
+    luminanceBlending: boolean;
+    wetAttack: number; // 0..100
+    wetGrade: number; // 0..100
+    hasDualBrush: boolean;
     colorMixingEnabled: boolean;
     colorMixingMix: number; // 0..100
     colorMixingStretch: number; // 0..100
@@ -272,6 +298,7 @@ export interface LayerMeta {
   blendMode: LayerBlendMode;
   alphaLock: boolean;
   clippingMask?: boolean;
+  referenceLayer?: boolean;
   locked: boolean;
   thumbnail?: string;
 }

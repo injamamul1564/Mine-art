@@ -117,88 +117,168 @@ function preprocessGrayscale(
   return out;
 }
 
-/** Step 1: Decode QR image via jsQR (multi-scale, quiet-zone padding, contrast & binary fallback) */
+/** Safe image loader for mobile WebViews & desktop (avoids broken blob: URLs) */
+async function loadDrawableImage(file: File): Promise<{
+  source: CanvasImageSource;
+  width: number;
+  height: number;
+  cleanup: () => void;
+}> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bmp = await createImageBitmap(file);
+      return {
+        source: bmp,
+        width: bmp.width,
+        height: bmp.height,
+        cleanup: () => bmp.close?.(),
+      };
+    } catch {
+      // fall through to FileReader data URL
+    }
+  }
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') resolve(reader.result);
+      else reject(new Error('Could not read QR image file.'));
+    };
+    reader.onerror = () => reject(new Error('Could not read QR image file.'));
+    reader.readAsDataURL(file);
+  });
+  const el = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Could not decode QR image format.'));
+    img.src = dataUrl;
+  });
+  return {
+    source: el,
+    width: el.naturalWidth || el.width,
+    height: el.naturalHeight || el.height,
+    cleanup: () => {},
+  };
+}
+
+/** Optional native BarcodeDetector (fast & reliable on Android Chrome / Chromium) */
+type BarcodeDetectorLike = {
+  detect(source: CanvasImageSource): Promise<Array<{ rawValue?: string }>>;
+};
+
+export async function tryNativeQrDetect(source: CanvasImageSource): Promise<string | null> {
+  const ctor = (globalThis as unknown as {
+    BarcodeDetector?: new (opts: { formats: string[] }) => BarcodeDetectorLike;
+  }).BarcodeDetector;
+  if (!ctor) return null;
+  try {
+    const detector = new ctor({ formats: ['qr_code'] });
+    const results = await detector.detect(source);
+    const val = results.find((r) => r.rawValue && r.rawValue.trim().length > 0)?.rawValue;
+    return val ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Step 1: Decode QR image via native BarcodeDetector + multi-pass jsQR (full & center-crop) */
 export async function decodeQrFromImageFile(file: File): Promise<{
   text: string | null;
   binaryData: Uint8Array | null;
   width: number;
   height: number;
 }> {
-  const url = URL.createObjectURL(file);
+  const loaded = await loadDrawableImage(file);
   try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error('Could not load QR image.'));
-      el.src = url;
-    });
+    // Pass 0: native browser BarcodeDetector (handles tilted/blurry photos)
+    const nativeText = await tryNativeQrDetect(loaded.source);
+    if (nativeText) {
+      return {
+        text: nativeText,
+        binaryData: null,
+        width: loaded.width,
+        height: loaded.height,
+      };
+    }
 
-    const maxDims = [1600, 1200, 800, 520];
+    // Scan full image AND a center-crop region (for full screenshots containing a small QR)
+    const regions = [
+      { sx: 0, sy: 0, sw: loaded.width, sh: loaded.height },
+      {
+        sx: Math.round(loaded.width * 0.15),
+        sy: Math.round(loaded.height * 0.15),
+        sw: Math.round(loaded.width * 0.7),
+        sh: Math.round(loaded.height * 0.7),
+      },
+    ];
+    const maxDims = [2000, 1400, 900, 560];
     const quietZoneOptions = [0.06, 0];
 
-    for (const padRatio of quietZoneOptions) {
-      for (const maxDim of maxDims) {
-        const scale = Math.min(2, maxDim / Math.max(img.width, img.height));
-        const dw = Math.max(64, Math.round(img.width * scale));
-        const dh = Math.max(64, Math.round(img.height * scale));
-        const pad = Math.round(Math.max(dw, dh) * padRatio);
-        const w = dw + pad * 2;
-        const h = dh + pad * 2;
+    for (const region of regions) {
+      if (region.sw < 40 || region.sh < 40) continue;
+      for (const padRatio of quietZoneOptions) {
+        for (const maxDim of maxDims) {
+          const scale = Math.min(2.5, maxDim / Math.max(region.sw, region.sh));
+          const dw = Math.max(64, Math.round(region.sw * scale));
+          const dh = Math.max(64, Math.round(region.sh * scale));
+          const pad = Math.round(Math.max(dw, dh) * padRatio);
+          const w = dw + pad * 2;
+          const h = dh + pad * 2;
 
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d', { willReadFrequently: true });
-        if (!ctx) continue;
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          if (!ctx) continue;
 
-        ctx.imageSmoothingEnabled = false;
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, w, h);
-        ctx.drawImage(img, pad, pad, dw, dh);
+          ctx.imageSmoothingEnabled = false;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(loaded.source, region.sx, region.sy, region.sw, region.sh, pad, pad, dw, dh);
 
-        const baseImg = ctx.getImageData(0, 0, w, h);
-        const direct = jsQR(baseImg.data, w, h, { inversionAttempts: 'attemptBoth' });
-        if (direct) {
-          return {
-            text: direct.data || null,
-            binaryData: direct.binaryData && direct.binaryData.length > 0 ? new Uint8Array(direct.binaryData) : null,
-            width: img.width,
-            height: img.height,
-          };
-        }
+          const baseImg = ctx.getImageData(0, 0, w, h);
+          const direct = jsQR(baseImg.data, w, h, { inversionAttempts: 'attemptBoth' });
+          if (direct) {
+            return {
+              text: direct.data || null,
+              binaryData: direct.binaryData && direct.binaryData.length > 0 ? new Uint8Array(direct.binaryData) : null,
+              width: loaded.width,
+              height: loaded.height,
+            };
+          }
 
-        // High-contrast pass
-        const contrastImg = preprocessGrayscale(baseImg, null);
-        const boosted = jsQR(contrastImg.data, w, h, { inversionAttempts: 'attemptBoth' });
-        if (boosted) {
-          return {
-            text: boosted.data || null,
-            binaryData: boosted.binaryData && boosted.binaryData.length > 0 ? new Uint8Array(boosted.binaryData) : null,
-            width: img.width,
-            height: img.height,
-          };
-        }
+          // High-contrast pass
+          const contrastImg = preprocessGrayscale(baseImg, null);
+          const boosted = jsQR(contrastImg.data, w, h, { inversionAttempts: 'attemptBoth' });
+          if (boosted) {
+            return {
+              text: boosted.data || null,
+              binaryData: boosted.binaryData && boosted.binaryData.length > 0 ? new Uint8Array(boosted.binaryData) : null,
+              width: loaded.width,
+              height: loaded.height,
+            };
+          }
 
-        // Binary threshold passes for dim or compressed photos
-        if (maxDim <= 1200) {
-          for (const th of [128, 165, 95]) {
-            const binImg = preprocessGrayscale(baseImg, th);
-            const found = jsQR(binImg.data, w, h, { inversionAttempts: 'attemptBoth' });
-            if (found) {
-              return {
-                text: found.data || null,
-                binaryData: found.binaryData && found.binaryData.length > 0 ? new Uint8Array(found.binaryData) : null,
-                width: img.width,
-                height: img.height,
-              };
+          // Binary threshold passes for dim or compressed photos
+          if (maxDim <= 1400) {
+            for (const th of [128, 165, 95, 195]) {
+              const binImg = preprocessGrayscale(baseImg, th);
+              const found = jsQR(binImg.data, w, h, { inversionAttempts: 'attemptBoth' });
+              if (found) {
+                return {
+                  text: found.data || null,
+                  binaryData: found.binaryData && found.binaryData.length > 0 ? new Uint8Array(found.binaryData) : null,
+                  width: loaded.width,
+                  height: loaded.height,
+                };
+              }
             }
           }
         }
       }
     }
-    return { text: null, binaryData: null, width: img.width, height: img.height };
+    return { text: null, binaryData: null, width: loaded.width, height: loaded.height };
   } finally {
-    URL.revokeObjectURL(url);
+    loaded.cleanup();
   }
 }
 

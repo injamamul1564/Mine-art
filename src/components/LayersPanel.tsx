@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
+  Check,
   Copy,
   Eye,
   EyeOff,
@@ -9,10 +10,13 @@ import {
   Layers,
   Lock,
   Merge,
+  MoreHorizontal,
+  PaintBucket,
   Plus,
   Trash2,
   Unlock,
 } from 'lucide-react';
+import { PROCRAFT_BLEND_MODE_GROUPS } from '../engine/blendModes';
 import { CanvasConfig, LayerBlendMode, LayerMeta } from '../types/paint';
 
 interface LayersPanelProps {
@@ -24,31 +28,16 @@ interface LayersPanelProps {
   onDuplicateLayer: (id: string) => void;
   onDeleteLayer: (id: string) => void;
   onMergeDown: (id: string) => void;
+  onFlattenAll: () => void;
+  onFillLayer: (id: string) => void;
+  onClearLayer: (id: string) => void;
+  onInvertLayer: (id: string) => void;
   onMoveLayer: (id: string, dir: 'up' | 'down') => void;
   onReorderLayers: (fromId: string, toId: string) => void;
   onUpdateLayer: (id: string, patch: Partial<LayerMeta>) => void;
   onUpdateBackground: (patch: Partial<CanvasConfig>) => void;
   onImportImage: (file: File) => void;
 }
-
-const BLEND_MODES: Array<{ value: LayerBlendMode; label: string }> = [
-  { value: 'normal', label: 'Normal' },
-  { value: 'multiply', label: 'Multiply' },
-  { value: 'screen', label: 'Screen' },
-  { value: 'overlay', label: 'Overlay' },
-  { value: 'darken', label: 'Darken' },
-  { value: 'lighten', label: 'Lighten' },
-  { value: 'color-dodge', label: 'Color Dodge' },
-  { value: 'color-burn', label: 'Color Burn' },
-  { value: 'hard-light', label: 'Hard Light' },
-  { value: 'soft-light', label: 'Soft Light' },
-  { value: 'difference', label: 'Difference' },
-  { value: 'exclusion', label: 'Exclusion' },
-  { value: 'hue', label: 'Hue' },
-  { value: 'saturation', label: 'Saturation' },
-  { value: 'color', label: 'Color' },
-  { value: 'luminosity', label: 'Luminosity' },
-];
 
 export function LayersPanel({
   layers,
@@ -59,6 +48,10 @@ export function LayersPanel({
   onDuplicateLayer,
   onDeleteLayer,
   onMergeDown,
+  onFlattenAll,
+  onFillLayer,
+  onClearLayer,
+  onInvertLayer,
   onMoveLayer,
   onReorderLayers,
   onUpdateLayer,
@@ -68,9 +61,11 @@ export function LayersPanel({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState('');
   const [dragId, setDragId] = useState<string | null>(null);
-  const fileRef = useRef<HTMLInputElement | null>(null);
+  const [optionsOpenId, setOptionsOpenId] = useState<string | null>(null);
+  const fileInputId = useId();
 
   const activeLayer = layers.find((l) => l.id === activeLayerId);
+  const activeIdx = activeLayer ? layers.findIndex((l) => l.id === activeLayer.id) : -1;
   // Display top-most layer first in panel
   const displayLayers = [...layers].reverse();
 
@@ -79,29 +74,32 @@ export function LayersPanel({
       {/* Top Action Bar */}
       <div className="flex items-center justify-between border-b border-[var(--color-studio-border)] px-3 py-2">
         <span className="text-[11px] font-medium text-[var(--color-studio-muted)]">
-          Layers <span className="ml-1 font-mono tabular-nums text-[var(--color-studio-dim)]">{layers.length}</span>
+          Layers{' '}
+          <span className="ml-1 font-mono tabular-nums text-[var(--color-studio-dim)]">
+            {layers.length}
+          </span>
         </span>
         <div className="flex items-center gap-0.5">
+          {/* label+sr-only pattern works reliably on Android WebView, iOS & desktop */}
           <input
-            ref={fileRef}
+            id={fileInputId}
             type="file"
             accept="image/*"
-            className="hidden"
+            className="sr-only"
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) onImportImage(f);
               e.target.value = '';
             }}
           />
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
+          <label
+            htmlFor={fileInputId}
             title="Import Image as Layer"
             aria-label="Import image"
-            className="flex h-7 w-7 items-center justify-center rounded text-[var(--color-studio-muted)] hover:bg-[var(--color-studio-surface)] hover:text-[var(--color-studio-text)]"
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded text-[var(--color-studio-muted)] hover:bg-[var(--color-studio-surface)] hover:text-[var(--color-studio-text)]"
           >
             <ImagePlus className="h-3.5 w-3.5" />
-          </button>
+          </label>
           <button
             type="button"
             onClick={onAddLayer}
@@ -114,22 +112,26 @@ export function LayersPanel({
         </div>
       </div>
 
-      {/* Active Layer Blend Mode & Opacity */}
+      {/* Active Layer Procraft Blend Mode (27 modes), Alpha Lock, Clip, Opacity */}
       {activeLayer && (
         <div className="flex flex-col gap-2.5 border-b border-[var(--color-studio-border)] px-3 py-3">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <select
               value={activeLayer.blendMode}
               onChange={(e) =>
                 onUpdateLayer(activeLayer.id, { blendMode: e.target.value as LayerBlendMode })
               }
               aria-label="Layer blend mode"
-              className="flex-1 rounded-md bg-[var(--color-studio-surface)] px-2 py-1.5 text-xs text-[var(--color-studio-text)] outline-none ring-1 ring-[var(--color-studio-border)] focus:ring-[var(--color-studio-accent)]"
+              className="min-w-0 flex-1 rounded-md bg-[var(--color-studio-surface)] px-2 py-1.5 text-xs text-[var(--color-studio-text)] outline-none ring-1 ring-[var(--color-studio-border)] focus:ring-[var(--color-studio-accent)]"
             >
-              {BLEND_MODES.map((m) => (
-                <option key={m.value} value={m.value} className="bg-[#181b20]">
-                  {m.label}
-                </option>
+              {PROCRAFT_BLEND_MODE_GROUPS.map((group) => (
+                <optgroup key={group.label} label={group.label} className="bg-[#12151a] text-[#8f98a6]">
+                  {group.modes.map((m) => (
+                    <option key={m.value} value={m.value} className="bg-[#181b20] text-[#f0f3f7]">
+                      {m.label}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
 
@@ -145,7 +147,7 @@ export function LayersPanel({
                   : 'bg-[var(--color-studio-surface)] text-[var(--color-studio-muted)] hover:text-[var(--color-studio-text)]'
               }`}
             >
-              Alpha
+              α
             </button>
 
             <button
@@ -153,7 +155,7 @@ export function LayersPanel({
               onClick={() =>
                 onUpdateLayer(activeLayer.id, { clippingMask: !activeLayer.clippingMask })
               }
-              disabled={layers.findIndex((l) => l.id === activeLayer.id) === 0}
+              disabled={activeIdx <= 0}
               title="Clipping Mask (clip to layer below)"
               className={`rounded-md px-2 py-1.5 text-[11px] font-medium transition-colors whitespace-nowrap disabled:opacity-35 ${
                 activeLayer.clippingMask
@@ -185,7 +187,7 @@ export function LayersPanel({
             />
           </div>
 
-          {/* Quick layer operations */}
+          {/* Quick layer operations + Procraft Options toggle */}
           <div className="flex items-center justify-between gap-1 pt-0.5">
             <div className="flex items-center gap-0.5">
               <button
@@ -218,12 +220,27 @@ export function LayersPanel({
               <button
                 type="button"
                 onClick={() => onMergeDown(activeLayer.id)}
-                disabled={layers.findIndex((l) => l.id === activeLayer.id) === 0}
+                disabled={activeIdx <= 0}
                 title="Merge Down"
                 aria-label="Merge down"
                 className="rounded p-1.5 text-[var(--color-studio-muted)] hover:bg-[var(--color-studio-surface)] hover:text-[var(--color-studio-text)] disabled:opacity-30"
               >
                 <Merge className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setOptionsOpenId((prev) => (prev === activeLayer.id ? null : activeLayer.id))
+                }
+                title="Layer Options (Procraft)"
+                aria-label="Layer options"
+                className={`rounded p-1.5 transition-colors ${
+                  optionsOpenId === activeLayer.id
+                    ? 'bg-[var(--color-studio-accent)]/20 text-[var(--color-studio-accent)]'
+                    : 'text-[var(--color-studio-muted)] hover:bg-[var(--color-studio-surface)] hover:text-[var(--color-studio-text)]'
+                }`}
+              >
+                <MoreHorizontal className="h-3.5 w-3.5" />
               </button>
             </div>
             <button
@@ -237,6 +254,103 @@ export function LayersPanel({
               <Trash2 className="h-3.5 w-3.5" />
             </button>
           </div>
+
+          {/* Procraft-style Layer Options Menu */}
+          {optionsOpenId === activeLayer.id && (
+            <div className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--color-studio-border)] bg-[var(--color-studio-bg)]/85 p-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingId(activeLayer.id);
+                  setDraftName(activeLayer.name);
+                  setOptionsOpenId(null);
+                }}
+                className="rounded px-2 py-1.5 text-left text-[11px] text-[var(--color-studio-text)] hover:bg-[var(--color-studio-surface)]"
+              >
+                Rename
+              </button>
+              <button
+                type="button"
+                disabled={activeLayer.locked}
+                onClick={() => {
+                  onFillLayer(activeLayer.id);
+                  setOptionsOpenId(null);
+                }}
+                className="flex items-center gap-1 rounded px-2 py-1.5 text-left text-[11px] text-[var(--color-studio-text)] hover:bg-[var(--color-studio-surface)] disabled:opacity-35"
+              >
+                <PaintBucket className="h-3 w-3 text-[var(--color-studio-accent)]" />
+                Fill Layer
+              </button>
+              <button
+                type="button"
+                disabled={activeLayer.locked}
+                onClick={() => {
+                  onClearLayer(activeLayer.id);
+                  setOptionsOpenId(null);
+                }}
+                className="rounded px-2 py-1.5 text-left text-[11px] text-red-300 hover:bg-red-500/15 disabled:opacity-35"
+              >
+                Clear
+              </button>
+              <button
+                type="button"
+                disabled={activeLayer.locked}
+                onClick={() => {
+                  onInvertLayer(activeLayer.id);
+                  setOptionsOpenId(null);
+                }}
+                className="rounded px-2 py-1.5 text-left text-[11px] text-[var(--color-studio-text)] hover:bg-[var(--color-studio-surface)] disabled:opacity-35"
+              >
+                Invert
+              </button>
+              <button
+                type="button"
+                disabled={activeLayer.locked}
+                onClick={() => {
+                  onUpdateLayer(activeLayer.id, { alphaLock: !activeLayer.alphaLock });
+                  setOptionsOpenId(null);
+                }}
+                className="flex items-center justify-between rounded px-2 py-1.5 text-left text-[11px] text-[var(--color-studio-text)] hover:bg-[var(--color-studio-surface)] disabled:opacity-35"
+              >
+                <span>Alpha Lock</span>
+                {activeLayer.alphaLock && <Check className="h-3 w-3 text-[var(--color-studio-accent)]" />}
+              </button>
+              <button
+                type="button"
+                disabled={activeIdx <= 0}
+                onClick={() => {
+                  onUpdateLayer(activeLayer.id, { clippingMask: !activeLayer.clippingMask });
+                  setOptionsOpenId(null);
+                }}
+                className="flex items-center justify-between rounded px-2 py-1.5 text-left text-[11px] text-[var(--color-studio-text)] hover:bg-[var(--color-studio-surface)] disabled:opacity-35"
+              >
+                <span>Clip Mask</span>
+                {activeLayer.clippingMask && <Check className="h-3 w-3 text-sky-400" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onUpdateLayer(activeLayer.id, { referenceLayer: !activeLayer.referenceLayer });
+                  setOptionsOpenId(null);
+                }}
+                className="flex items-center justify-between rounded px-2 py-1.5 text-left text-[11px] text-[var(--color-studio-text)] hover:bg-[var(--color-studio-surface)]"
+              >
+                <span>Reference</span>
+                {activeLayer.referenceLayer && <Check className="h-3 w-3 text-amber-400" />}
+              </button>
+              <button
+                type="button"
+                disabled={layers.length <= 1}
+                onClick={() => {
+                  onFlattenAll();
+                  setOptionsOpenId(null);
+                }}
+                className="rounded px-2 py-1.5 text-left text-[11px] text-[var(--color-studio-text)] hover:bg-[var(--color-studio-surface)] disabled:opacity-35"
+              >
+                Flatten All
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -314,12 +428,13 @@ export function LayersPanel({
                     {layer.name}
                   </div>
                 )}
-                <div className="flex items-center gap-1 text-[10px] text-[var(--color-studio-dim)]">
-                  <span className="capitalize">{layer.blendMode}</span>
+                <div className="flex flex-wrap items-center gap-1 text-[10px] text-[var(--color-studio-dim)]">
+                  <span className="capitalize">{layer.blendMode.replace('-', ' ')}</span>
                   <span>·</span>
                   <span className="font-mono tabular-nums">{Math.round(layer.opacity)}%</span>
                   {layer.alphaLock && <span className="text-[var(--color-studio-accent)]">· α</span>}
                   {layer.clippingMask && <span className="text-sky-400">· Clip</span>}
+                  {layer.referenceLayer && <span className="text-amber-400">· Ref</span>}
                 </div>
               </div>
 
