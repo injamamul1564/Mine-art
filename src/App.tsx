@@ -17,7 +17,7 @@ import {
   Unlock,
   X,
 } from 'lucide-react';
-import { BUILT_IN_BRUSHES, cloneBrushSettings, createBaseSettings } from './data/brushCatalog';
+import { BUILT_IN_BRUSHES, DEFAULT_BRUSH_ID, cloneBrushSettings, createBaseSettings } from './data/brushCatalog';
 import { BUILT_IN_PALETTES } from './data/palettes';
 import { TopBar } from './components/TopBar';
 import { ToolRail } from './components/ToolRail';
@@ -57,8 +57,8 @@ import {
 } from './types/paint';
 
 const STORAGE_KEYS = {
-  brushes: 'atelier_brush_custom_v1',
-  favorites: 'atelier_brush_favs_v1',
+  brushes: 'procraft_brush_custom_v2',
+  favorites: 'procraft_brush_favs_v2',
   palettes: 'atelier_brush_palettes_v1',
   recentColors: 'atelier_brush_recent_v1',
   gallery: 'atelier_gallery_v1',
@@ -124,14 +124,14 @@ export default function App() {
   });
 
   const [favorites, setFavorites] = useState<string[]>(() =>
-    loadJson<string[]>(STORAGE_KEYS.favorites, [
-      'round-tip--pressure-hard-round',
-      'round-tip--hard-pressure-flow',
-      'round-tip--hard-round',
-      'watercolor-1--wet-dye',
-      'ink-wash-1--misty-rain',
-      '3d--cream',
-    ])
+    loadJson<string[]>(
+      STORAGE_KEYS.favorites,
+      BUILT_IN_BRUSHES.filter((b) =>
+        ['basics', 'pencils', 'inks', 'watercolors', 'oils'].includes(b.categoryId)
+      )
+        .slice(0, 6)
+        .map((b) => b.id)
+    )
   );
 
   const [customPalettes, setCustomPalettes] = useState<ColorPalette[]>(() =>
@@ -185,7 +185,7 @@ export default function App() {
 
   // Active tool & brush state
   const [activeTool, setActiveTool] = useState<ToolType>('brush');
-  const [activeBrushId, setActiveBrushId] = useState<string>('round-tip--pressure-hard-round');
+  const [activeBrushId, setActiveBrushId] = useState<string>(DEFAULT_BRUSH_ID);
   const [brushSize, setBrushSize] = useState<number>(11);
   const [brushOpacity, setBrushOpacity] = useState<number>(100);
   const [primaryColor, setPrimaryColor] = useState<string>('#1f4e5f');
@@ -1048,7 +1048,7 @@ export default function App() {
     });
     setFavorites((prev) => prev.filter((f) => f !== id));
     if (activeBrushId === id) {
-      setActiveBrushId('round-tip--pressure-hard-round');
+      setActiveBrushId(DEFAULT_BRUSH_ID);
     }
     setStudioBrushId(null);
   };

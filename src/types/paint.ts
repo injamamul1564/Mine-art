@@ -190,15 +190,12 @@ export interface BrushSettings {
     hueJitter: number; // 0..100
     saturationJitter: number; // 0..100
     brightnessJitter: number; // 0..100
-    secondaryColorMix: number; // 0..100
     applyPerNib: boolean;
     pressureEnabled: boolean;
     pressureHue: number; // 0..100
     pressureSaturation: number; // 0..100
     pressureBrightness: number; // 0..100
-    pressureSecondaryColor: number; // 0..100
     pressureMin: number; // 0..100
-    shapeSecondaryColor: boolean;
   };
   // [TAB: Pressure]
   pressure: {

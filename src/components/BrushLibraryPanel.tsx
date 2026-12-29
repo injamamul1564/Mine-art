@@ -98,7 +98,7 @@ export function BrushLibraryPanel({
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>(() => {
     const active = brushes.find((b) => b.id === activeBrushId);
-    return active?.categoryId ?? 'round-tip';
+    return active?.categoryId ?? 'basics';
   });
 
   const activeBrush = useMemo(
@@ -152,7 +152,7 @@ export function BrushLibraryPanel({
               type="button"
               onClick={() =>
                 onCreateNewBrush(
-                  selectedCategory.startsWith('__') ? 'round-tip' : selectedCategory
+                  selectedCategory.startsWith('__') ? 'basics' : selectedCategory
                 )
               }
               title="Create Custom Brush"
@@ -183,7 +183,7 @@ export function BrushLibraryPanel({
                 {activeBrush.name}
               </div>
               <div className="truncate text-[10px] text-[var(--color-studio-muted)]">
-                {activeBrush.zhName} · {Math.round(activeBrush.settings.line.size)}px
+                {activeBrush.categoryId} · {Math.round(activeBrush.settings.line.size)}px
               </div>
             </div>
             <button
@@ -203,7 +203,7 @@ export function BrushLibraryPanel({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search brushes or Chinese name..."
+            placeholder="Search brushes or category..."
             className="w-full rounded-md bg-[var(--color-studio-surface)] py-1.5 pl-8 pr-7 text-xs text-[var(--color-studio-text)] placeholder:text-[var(--color-studio-dim)] outline-none ring-1 ring-transparent transition-colors focus:ring-[var(--color-studio-accent)]"
           />
           {search && (

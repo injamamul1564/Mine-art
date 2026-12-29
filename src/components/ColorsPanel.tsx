@@ -391,61 +391,23 @@ export function ColorsPanel({
         <span className="h-[3px] w-8 rounded-full bg-white/25" />
       </div>
 
-      {/* Header Row: Colors | 1st / Swap / 2nd / + Save | Close */}
+      {/* Header Row: Colors | Active Swatch / + Save | Close */}
       <div className="flex shrink-0 items-center justify-between gap-2 px-3 pb-2 pt-0.5">
         <span className="text-[14px] font-semibold tracking-tight text-[var(--color-studio-text)]">
           Colors
         </span>
 
         <div className="flex items-center gap-1.5">
-          {/* 1st (Primary) Slot */}
-          <button
-            type="button"
-            onClick={() => onChangeActiveSlot('primary')}
-            title={`1st Color (Primary): ${primaryColor.toUpperCase()}`}
-            aria-label="Select 1st color slot"
-            className={`relative flex h-7 items-center gap-1 rounded-md px-1.5 text-[10px] font-semibold transition-all ${
-              activeSlot === 'primary'
-                ? 'bg-[var(--color-studio-accent)]/20 text-white ring-2 ring-[var(--color-studio-accent)]'
-                : 'bg-[var(--color-studio-surface)] text-[var(--color-studio-muted)] ring-1 ring-white/15 hover:text-white'
-            }`}
+          <div
+            title={`Active Color: ${primaryColor.toUpperCase()}`}
+            className="flex h-7 items-center gap-1.5 rounded-md bg-[var(--color-studio-surface)] px-2 text-[10px] font-mono text-[var(--color-studio-text)] ring-1 ring-white/15"
           >
             <span
               className="h-4 w-4 rounded-sm ring-1 ring-white/25"
               style={{ backgroundColor: primaryColor }}
             />
-            <span>1st</span>
-          </button>
-
-          {/* One-tap Swap */}
-          <button
-            type="button"
-            onClick={onSwapColors}
-            title="Swap 1st & 2nd Colors (X)"
-            aria-label="Swap 1st and 2nd colors"
-            className="flex h-7 w-6 items-center justify-center rounded-md bg-[var(--color-studio-surface)] text-[var(--color-studio-muted)] ring-1 ring-white/10 hover:bg-[var(--color-studio-elevated)] hover:text-white active:scale-95"
-          >
-            <ArrowLeftRight className="h-3 w-3" />
-          </button>
-
-          {/* 2nd (Secondary) Slot */}
-          <button
-            type="button"
-            onClick={() => onChangeActiveSlot('secondary')}
-            title={`2nd Color (Secondary): ${secondaryColor.toUpperCase()}`}
-            aria-label="Select 2nd color slot"
-            className={`relative flex h-7 items-center gap-1 rounded-md px-1.5 text-[10px] font-semibold transition-all ${
-              activeSlot === 'secondary'
-                ? 'bg-[var(--color-studio-accent)]/20 text-white ring-2 ring-[var(--color-studio-accent)]'
-                : 'bg-[var(--color-studio-surface)] text-[var(--color-studio-muted)] ring-1 ring-white/15 hover:text-white'
-            }`}
-          >
-            <span
-              className="h-4 w-4 rounded-sm ring-1 ring-white/25"
-              style={{ backgroundColor: secondaryColor }}
-            />
-            <span>2nd</span>
-          </button>
+            <span>{primaryColor.toUpperCase()}</span>
+          </div>
 
           {/* + Save Current Color */}
           <button
@@ -603,10 +565,11 @@ export function ColorsPanel({
               </button>
             </div>
 
-            {/* Expandable Quick Actions Row (Swap, Match, HEX, Mix Strip) */}
+            {/* Expandable Quick Actions Row (HEX) */}
             {showMore && (
               <div className="flex flex-col gap-2 rounded-lg bg-[var(--color-studio-surface)]/80 p-2 ring-1 ring-[var(--color-studio-border)]">
                 <div className="flex items-center gap-1.5">
+                  <span className="text-[10px] font-medium text-[var(--color-studio-muted)]">HEX</span>
                   <input
                     type="text"
                     value={hexDraft.toUpperCase()}
@@ -625,35 +588,6 @@ export function ColorsPanel({
                     aria-label="Hex color value"
                     className="min-w-0 flex-1 rounded bg-[var(--color-studio-panel)] px-2 py-1 font-mono text-[11px] tabular-nums text-[var(--color-studio-text)] outline-none ring-1 ring-[var(--color-studio-border)] focus:ring-[var(--color-studio-accent)]"
                   />
-                  <button
-                    type="button"
-                    onClick={onSwapColors}
-                    title="Swap Primary & Secondary (X)"
-                    className="inline-flex h-7 items-center gap-1 rounded bg-[var(--color-studio-panel)] px-2 text-[10px] font-medium text-[var(--color-studio-text)] ring-1 ring-[var(--color-studio-border)] hover:bg-[var(--color-studio-elevated)]"
-                  >
-                    <ArrowLeftRight className="h-3 w-3" />
-                    Swap
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleCopyToOther}
-                    title="Copy color to other slot"
-                    className="flex h-7 w-7 items-center justify-center rounded bg-[var(--color-studio-panel)] text-[var(--color-studio-muted)] ring-1 ring-[var(--color-studio-border)] hover:text-[var(--color-studio-text)]"
-                  >
-                    <Copy className="h-3 w-3" />
-                  </button>
-                </div>
-                <div className="grid grid-cols-7 overflow-hidden rounded ring-1 ring-white/15">
-                  {mixSwatches.map((hex, i) => (
-                    <button
-                      key={`${i}-${hex}`}
-                      type="button"
-                      onClick={() => applyColor(hex, true)}
-                      title={`Mix ${hex.toUpperCase()}`}
-                      className="h-5 w-full"
-                      style={{ backgroundColor: hex }}
-                    />
-                  ))}
                 </div>
               </div>
             )}

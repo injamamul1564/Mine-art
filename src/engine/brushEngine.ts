@@ -80,7 +80,6 @@ function fastHexToRgb(hex: string): { r: number; g: number; b: number } {
 
 function computeDabColor(
   primaryHex: string,
-  secondaryHex: string,
   settings: BrushSettings,
   pressure: number,
   seed: number
@@ -95,10 +94,6 @@ function computeDabColor(
   };
 
   if (col.dynamicsEnabled) {
-    if (col.secondaryColorMix > 0) {
-      const mix = rand(1) * (col.secondaryColorMix / 100);
-      base = lerpColor(base, secondaryHex, mix);
-    }
     if (col.hueJitter > 0 || col.saturationJitter > 0 || col.brightnessJitter > 0) {
       const rgb = fastHexToRgb(base);
       const hsv = rgbToHsv(rgb.r, rgb.g, rgb.b);
@@ -111,9 +106,6 @@ function computeDabColor(
 
   if (col.pressureEnabled) {
     const pFactor = clamp(pressure, col.pressureMin / 100, 1);
-    if (col.pressureSecondaryColor > 0) {
-      base = lerpColor(base, secondaryHex, pFactor * (col.pressureSecondaryColor / 100));
-    }
     if (col.pressureHue > 0 || col.pressureSaturation > 0 || col.pressureBrightness > 0) {
       const rgb = fastHexToRgb(base);
       const hsv = rgbToHsv(rgb.r, rgb.g, rgb.b);
@@ -1132,7 +1124,7 @@ export class BrushStrokeSession {
         ? '#000000'
         : this.forceSmudge
           ? this.activeDabColor
-          : computeDabColor(this.activeDabColor, this.secondaryColor, s, curvedP, seed);
+          : computeDabColor(this.activeDabColor, s, curvedP, seed);
 
       for (const sp of symPoints) {
         const tx = sp.x + (sp.flipX ? -sx : sx);

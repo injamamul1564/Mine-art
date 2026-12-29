@@ -939,15 +939,6 @@ export function BrushStudioModal({
                   disabled={!settings.color.dynamicsEnabled}
                   onChange={(v) => update('color', { brightnessJitter: v })}
                 />
-                <SliderRow
-                  label="Secondary color mix"
-                  value={settings.color.secondaryColorMix}
-                  min={0}
-                  max={100}
-                  unit="%"
-                  disabled={!settings.color.dynamicsEnabled}
-                  onChange={(v) => update('color', { secondaryColorMix: v })}
-                />
                 <ToggleRow
                   label="Apply per nib"
                   checked={settings.color.applyPerNib}
@@ -967,15 +958,6 @@ export function BrushStudioModal({
                   unit="%"
                   disabled={!settings.color.pressureEnabled}
                   onChange={(v) => update('color', { pressureHue: v })}
-                />
-                <SliderRow
-                  label="Pressure secondary color"
-                  value={settings.color.pressureSecondaryColor}
-                  min={0}
-                  max={100}
-                  unit="%"
-                  disabled={!settings.color.pressureEnabled}
-                  onChange={(v) => update('color', { pressureSecondaryColor: v })}
                 />
                 <SliderRow
                   label="Minimum pressure"

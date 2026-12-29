@@ -240,12 +240,12 @@ export function ToolRail({
           <StudioEraserIcon className="h-5 w-5" />
         </button>
 
-        {/* 4. Handy 1st & 2nd Color Slots (tap main circle to open Colors, tap 2nd dot to swap!) */}
+        {/* 4. Color Picker Circle */}
         <div className="relative flex h-11 w-10 items-center justify-center">
           <button
             type="button"
             onClick={onTapColors}
-            title={colorsOpen ? 'Close Colors' : `Colors (${activeHex.toUpperCase()})`}
+            title={colorsOpen ? 'Close Colors' : `Colors (${primaryColor.toUpperCase()})`}
             aria-label="Colors"
             aria-expanded={colorsOpen}
             className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors active:scale-95 ${
@@ -260,17 +260,9 @@ export function ToolRail({
                   ? 'scale-105 ring-2 ring-[var(--color-studio-accent)]'
                   : 'ring-2 ring-white/40'
               }`}
-              style={{ backgroundColor: activeHex }}
+              style={{ backgroundColor: primaryColor }}
             />
           </button>
-          <button
-            type="button"
-            onClick={onSwapColors}
-            title={`Swap 1st & 2nd color (${otherHex.toUpperCase()})`}
-            aria-label="Swap primary and secondary color"
-            className="absolute bottom-0.5 right-0.5 h-3.5 w-3.5 rounded-full ring-2 ring-[var(--color-studio-panel)] transition-transform hover:scale-125 active:scale-90"
-            style={{ backgroundColor: otherHex }}
-          />
         </div>
 
         {/* 5. Eyedropper */}
