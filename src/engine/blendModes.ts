@@ -129,21 +129,52 @@ function blendChannel(mode: LayerBlendMode, cb: number, cs: number): number {
 
 let tempCanvas: HTMLCanvasElement | null = null;
 
+const FAST_FALLBACK_MODES: Record<LayerBlendMode, GlobalCompositeOperation> = {
+  normal: 'source-over',
+  multiply: 'multiply',
+  darken: 'darken',
+  shade: 'darken',
+  'color-burn': 'color-burn',
+  'linear-burn': 'multiply',
+  'darker-color': 'darken',
+  lighten: 'lighten',
+  screen: 'screen',
+  'color-dodge': 'color-dodge',
+  add: 'lighter',
+  'lighter-color': 'lighten',
+  overlay: 'overlay',
+  'soft-light': 'soft-light',
+  'hard-light': 'hard-light',
+  'vivid-light': 'hard-light',
+  'linear-light': 'hard-light',
+  'pin-light': 'overlay',
+  'hard-mix': 'hard-light',
+  difference: 'difference',
+  exclusion: 'exclusion',
+  subtract: 'difference',
+  divide: 'color-dodge',
+  hue: 'hue',
+  saturation: 'saturation',
+  color: 'color',
+  luminosity: 'luminosity',
+};
+
 /**
  * Composites `srcCanvas` onto `destCtx` using any of the 27 Procraft blend modes.
- * Uses native Canvas 2D compositing when available, and accurate pixel math for the
- * 10 extended Procraft modes.
+ * Uses native Canvas 2D compositing when available (or when `fastMode` is true during active strokes),
+ * and accurate pixel math for the 10 extended Procraft modes on final composite/export.
  */
 export function drawLayerWithBlendMode(
   destCtx: CanvasRenderingContext2D,
   srcCanvas: HTMLCanvasElement,
   opacity01: number,
-  blendMode: LayerBlendMode
+  blendMode: LayerBlendMode,
+  fastMode = false
 ): void {
   const alpha = clamp01(opacity01);
   if (alpha <= 0.0001) return;
 
-  const nativeOp = NATIVE_MODES[blendMode];
+  const nativeOp = NATIVE_MODES[blendMode] ?? (fastMode ? FAST_FALLBACK_MODES[blendMode] : undefined);
   if (nativeOp) {
     destCtx.save();
     destCtx.globalAlpha = alpha;
@@ -172,8 +203,9 @@ export function drawLayerWithBlendMode(
   const s = srcImg.data;
 
   for (let i = 0; i < d.length; i += 4) {
-    const sa = (s[i + 3] / 255) * alpha;
-    if (sa <= 0) continue;
+    const saRaw = s[i + 3];
+    if (saRaw === 0) continue;
+    const sa = (saRaw / 255) * alpha;
 
     const da = d[i + 3] / 255;
     const br = d[i] / 255;
@@ -188,11 +220,10 @@ export function drawLayerWithBlendMode(
     let rb = sb;
 
     if (blendMode === 'shade') {
-      // Darker of dst and src over dst; invisible where dst is transparent
       if (da <= 0) continue;
-      rr = Math.min(br, sr);
-      rg = Math.min(bg, sg);
-      rb = Math.min(bb, sb);
+      rr = br < sr ? br : sr;
+      rg = bg < sg ? bg : sg;
+      rb = bb < sb ? bb : sb;
     } else if (blendMode === 'darker-color') {
       const pickDst = da > 0 && lum(br, bg, bb) < lum(sr, sg, sb);
       rr = pickDst ? br : sr;
@@ -211,14 +242,15 @@ export function drawLayerWithBlendMode(
 
     const outA = sa + da * (1 - sa);
     if (outA <= 0) continue;
-    const outR = (sr * sa * (1 - da) + rr * sa * da + br * da * (1 - sa)) / outA;
-    const outG = (sg * sa * (1 - da) + rg * sa * da + bg * da * (1 - sa)) / outA;
-    const outB = (sb * sa * (1 - da) + rb * sa * da + bb * da * (1 - sa)) / outA;
+    const invA = 1 / outA;
+    const wSrc = sa * (1 - da);
+    const wMix = sa * da;
+    const wDst = da * (1 - sa);
 
-    d[i] = Math.round(clamp01(outR) * 255);
-    d[i + 1] = Math.round(clamp01(outG) * 255);
-    d[i + 2] = Math.round(clamp01(outB) * 255);
-    d[i + 3] = Math.round(clamp01(outA) * 255);
+    d[i] = clamp01((sr * wSrc + rr * wMix + br * wDst) * invA) * 255;
+    d[i + 1] = clamp01((sg * wSrc + rg * wMix + bg * wDst) * invA) * 255;
+    d[i + 2] = clamp01((sb * wSrc + rb * wMix + bb * wDst) * invA) * 255;
+    d[i + 3] = clamp01(outA) * 255;
   }
 
   destCtx.putImageData(dstImg, 0, 0);

@@ -177,6 +177,7 @@ export function CanvasWorkspace({
   const [lassoClosed, setLassoClosed] = useState(false);
   const [lassoInverted, setLassoInverted] = useState(false);
   const isLassoDrawingRef = useRef(false);
+  const lassoRafRef = useRef<number | null>(null);
   const updateLassoPath = useCallback((next: Array<{ x: number; y: number }>) => {
     lassoPathRef.current = next;
     setLassoPath(next);
@@ -278,7 +279,7 @@ export function CanvasWorkspace({
 
     ctx.save();
     ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
+    ctx.imageSmoothingQuality = isDrawingRef.current ? 'low' : 'high';
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
     ctx.clearRect(0, 0, config.width, config.height);
@@ -287,6 +288,7 @@ export function CanvasWorkspace({
       ctx.fillRect(0, 0, config.width, config.height);
     }
 
+    const fastBlend = isDrawingRef.current;
     let i = 0;
     while (i < layers.length) {
       const base = layers[i];
@@ -311,7 +313,7 @@ export function CanvasWorkspace({
       }
 
       if (clipped.length === 0) {
-        drawLayerWithBlendMode(ctx, baseSrc, base.opacity / 100, base.blendMode);
+        drawLayerWithBlendMode(ctx, baseSrc, base.opacity / 100, base.blendMode, fastBlend);
       } else {
         if (!clipBufferRef.current) {
           clipBufferRef.current = document.createElement('canvas');
@@ -338,7 +340,7 @@ export function CanvasWorkspace({
         }
         bctx.restore();
 
-        drawLayerWithBlendMode(ctx, buf, base.opacity / 100, base.blendMode);
+        drawLayerWithBlendMode(ctx, buf, base.opacity / 100, base.blendMode, fastBlend);
       }
 
       i = j;
@@ -770,10 +772,14 @@ export function CanvasWorkspace({
       const pt = toCanvasCoords(e.clientX, e.clientY);
       const prev = lassoPathRef.current;
       const last = prev[prev.length - 1];
-      if (!last || Math.hypot(pt.x - last.x, pt.y - last.y) > 3) {
-        const next = [...prev, pt];
-        lassoPathRef.current = next;
-        setLassoPath(next);
+      if (!last || Math.hypot(pt.x - last.x, pt.y - last.y) > 5) {
+        prev.push(pt);
+        if (lassoRafRef.current === null) {
+          lassoRafRef.current = window.requestAnimationFrame(() => {
+            lassoRafRef.current = null;
+            setLassoPath([...lassoPathRef.current]);
+          });
+        }
       }
       return;
     }

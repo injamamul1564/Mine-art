@@ -694,6 +694,7 @@ export class BrushStrokeSession {
   private distanceAccum = 0;
   private stepCount = 0;
   private sampleDistAccum = 0;
+  private lastSampleTimeMs = 0;
   public rawPoints: StrokePoint[] = [];
 
   constructor(options: {
@@ -900,12 +901,12 @@ export class BrushStrokeSession {
     const minStep = this.settings.properties.specialStyle === 'pixel'
       ? Math.max(1, Math.round(baseSize * 0.45))
       : hasTex
-        ? Math.max(2.5, baseSize * 0.14)
+        ? Math.max(3, baseSize * 0.18)
         : this.isHeavyNib
-          ? Math.max(2, baseSize * 0.09)
+          ? Math.max(2.5, baseSize * 0.11)
           : this.isGradientNib
-            ? Math.max(1.5, baseSize * 0.065)
-            : Math.max(1.25, baseSize * 0.045);
+            ? Math.max(1.8, baseSize * 0.08)
+            : Math.max(1.4, baseSize * 0.055);
 
     const stepSize = Math.max(minStep, baseSize * spacingPct * spacingJitter);
 
@@ -1017,13 +1018,20 @@ export class BrushStrokeSession {
               (1 + (Math.random() - 0.5) * (s.line.scatterCountRandom / 100))
           ),
           1,
-          8
+          6
         )
       : 1;
 
-    // Sample canvas color sparingly (every >= 6px) so GPU doesn't stall on every dab
-    if ((this.forceSmudge || (s.render.colorMixingEnabled && !this.forceEraser)) && this.sampleDistAccum >= 6) {
+    // Sample canvas color sparingly (>= 28px AND >= 36ms) so getImageData never stalls GPU mid-stroke
+    const nowMs = performance.now();
+    const minSampleDist = Math.max(28, s.line.size * 0.65);
+    if (
+      (this.forceSmudge || (s.render.colorMixingEnabled && !this.forceEraser)) &&
+      this.sampleDistAccum >= minSampleDist &&
+      nowMs - this.lastSampleTimeMs >= 36
+    ) {
       this.sampleDistAccum = 0;
+      this.lastSampleTimeMs = nowMs;
       const sampled = this.sampleCanvasColor(x, y);
       if (sampled) {
         if (this.forceSmudge) {
